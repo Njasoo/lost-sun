@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101a36">
+<title>失落的太陽</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#0b132a}
+body{margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;height:100vh;height:100dvh;display:grid;place-items:center;
+background:#020b14 radial-gradient(ellipse,#09324c,#020911 83%)}
+main{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;box-shadow:0 0 64px #030818b0,0 0 0 4px #0a1022;overflow:hidden;background:#03182b}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+button{font:inherit;position:absolute;background:transparent;color:transparent;border:0;padding:0;touch-action:none;cursor:pointer}
+button:focus-visible{outline:3px dashed white;outline-offset:-4px}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#051725;color:#ffdda1;font-size:20px;z-index:12}#load[hidden],canvas[hidden]{display:none}button{z-index:2}</style>
+<main aria-label="失落的太陽">
+<canvas width="1280" height="720" aria-label="用 A 和 D 左右移動，按住 J 攻擊，K 跳躍，空中再按 K 二段跳，L 水平衝刺。近戰在空中按 S 或下方向鍵加 J 下劈，命中反彈。C 背包可選被動，U I O 施放技能。Q 連戰。通關後在出口按 W 結算。Esc 暫停。"></canvas>
+</main>
+<div id="load" role="status">正在載入失落的太陽…</div>
+<script>{{PIXI}}
+</script>
+<script>
+/* 《失落的太陽》使用 PixiJS 與 WebGL 繪製場景和角色，Canvas 2D 處理介面、局部紋理及相容模式，場景使用 ImageGen 背景圖，配樂節選自本專案六首 Sound 原創錄音。
+Background / work/cave.png
+Use case: illustration-story. Asset type: original hand-illustrated environment plate for a 2D action platformer. Wide 16:9 full bleed side-scrolling view. An enchanted, vast, flooded subterranean forest, blue-black gothic storybook ink and luminous blue-green gouache, a moonlit underground fairy world. A sense of melancholy, mysterious grandeur, underwater blue luminous air. Layered silhouettes. Center is open, softly luminous pale glacial cyan mist behind the action with luminous god rays streaming down through a high gap. Mist gradation fades to peacock teal at edges, deep midnight navy at corners. Far behind are extremely tall fading stone spires, thin crooked boughs, slender rock arches in layers, gradually fading to pale blue in atmospheric depth. The middle of the painting needs to be uncluttered and open with no focal subjects. At extreme left and right edges dark ink engraved tree roots curve around the sides like beautiful art nouveau frames, draped climbing vines, hanging tendrils and some delicate tiny luminous bell-shaped lantern flowers hanging in groups, dense large dark ferns with blue rim light and clusters of blue glowing tiny mushrooms in two bottom corners. At bottom, low turquoise luminous misty scene of a still pond with delicate reflected light. Exquisite, sophisticated hand-painted 2D game art, extremely appealing, crisp confident hand ink outlines on the foreground only, painterly organic shapes, limited analogous blue dark teal palette, cold magical lights, a few glowing pale fireflies. Wide orthographic side view. NO ground or platform going across the picture, no characters, no creature, no people, no HUD, no lettering, no lettering-like forms, no logo. No pixel-art, no 3D. Original environment.
+
+Landscape 16:9 environment background plate for an original hand-illustrated 2D fantasy side scrolling video game. Full-bleed. Inked picture book aesthetic. Detailed atmospheric layers of gouache and sharp curving inkwork on the foreground silhouettes, magical ancient underground world. Side view from across a lake. Composition of lower 1/5 horizontal sheet of glistening water, misty clear bright open space in middle two thirds for avatars; overarching silhouettes framing extreme left and right and top only. No characters, no UI, no words, no floor or platforms. A hidden cherry-blossom palace beneath a huge lilac moon. Silhouettes of dark purple flowering wisteria drooping from twisted ancient tree branches, velvety purple-pink peony blooms at bottom corners. Intricate tall towers with curved roofs sit on distant floating mountain spires, cascading waterfalls disappear into glowing mist. Color theme of opalescent lavender and mauve sky fading into pale blush rose-gold, deep indigo-violet edges. A pink evening mist, dreamlike pale starlight, moon high to the right, dramatic luminous air and beautiful negative space.
+
+Landscape 16:9 environment background plate for an original hand-illustrated 2D fantasy side scrolling video game. Full-bleed. Inked picture book aesthetic. Detailed atmospheric layers of gouache and sharp curving inkwork on the foreground silhouettes, magical ancient underground world. Side view from across a lake. Composition of lower 1/5 horizontal sheet of glistening water, misty clear bright open space in middle two thirds for avatars; overarching silhouettes framing extreme left and right and top only. No characters, no UI, no words, no floor or platforms. A breathtaking ancient ruined citadel on an enormous dragon-shaped volcanic ridge inside a vast flaming cavern. A massive orange ring eclipse in upper left over jagged distant mountain peaks. Broad waterfalls of golden lava far left and right. Sunset gold light filters into amber mist, silhouettes of impossibly tall ancient gothic towers and arches on either side. Curving dark obsidian spiky rock and scorched tree silhouettes with fine carved-looking ink edges frame the edges. Molten gold reflections in still water below. Fiery copper red, warm luminous pale apricot in the center, deep dark burgundy and black around edges. Exceptional atmosphere.
+ */
+'use strict';
+const sky=new Image(),moon=new Image(),eclipse=new Image();
+moon.src='data:image/png;base64,{{art/moon.png}}';
+eclipse.src='data:image/png;base64,{{art/eclipse.png}}';
+sky.src='data:image/png;base64,{{art/sky.png}}';
+
+const [beyond,wood,spire,temple,chart]=['data:image/png;base64,{{art/beyond.png}}','data:image/webp;base64,{{art/wood.webp}}','data:image/webp;base64,{{art/spire.webp}}','data:image/webp;base64,{{art/temple.webp}}','data:image/webp;base64,{{art/chart.webp}}'].map(src=>{const img=new Image();img.src=src;return img});
+const scores=["data:audio/mpeg;base64,{{music/stage-01.mp3}}","data:audio/mpeg;base64,{{music/stage-02.mp3}}","data:audio/mpeg;base64,{{music/stage-03.mp3}}","data:audio/mpeg;base64,{{music/stage-04.mp3}}","data:audio/mpeg;base64,{{music/stage-05.mp3}}","data:audio/mpeg;base64,{{music/stage-06.mp3}}","data:audio/mpeg;base64,{{music/stage-07.mp3}}","data:audio/mpeg;base64,{{music/stage-08.mp3}}","data:audio/mpeg;base64,{{music/stage-09.mp3}}"];
+
+{{GAME}}
+</script>
+</html>

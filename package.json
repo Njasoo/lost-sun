@@ -1,0 +1,17 @@
+{
+  "name": "lost-sun",
+  "version": "1.0.0",
+  "private": true,
+  "description": "失落的太陽 · 2D 橫向卷軸動作遊戲",
+  "scripts": {
+    "build": "node build.cjs",
+    "check": "node build.cjs --check",
+    "test": "node build.cjs --check && node test/check-update.cjs && node test/verify-relay.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

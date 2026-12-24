@@ -1,0 +1,7 @@
+node_modules/
+test/screenshots/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.log

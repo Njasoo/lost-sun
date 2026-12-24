@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.mp3 binary
+index.html binary
+vendor/pixi.min.js binary
+vendor/PIXI-LICENSE.txt -text
