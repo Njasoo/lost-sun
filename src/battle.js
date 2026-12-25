@@ -272,6 +272,7 @@ class Arena {
     const ray=(angle,kind,delay=.45)=>this.launch(e.x,e.y,angle,kind,'enemy',delay,e.id);
     if(!e.boss){this.patrolAttack(e,aim);return}
     const n=e.fired++,hard=e.phase===2,base=this.cam,px=p.x-base;
+    if(startSignature(this,e,n))return;
     // Alternate the two lessons. Echo at the END of a major move, so a
     // floor-wide attack never simultaneously asks for the opposite dodge.
     const nextLesson=(n+this.level)%2;
@@ -478,6 +479,7 @@ class Arena {
         this.enemies.splice(i,1);continue;
       }
       if(this.pair){pairMove(this,e,dt);continue}
+      if(e.signature){tickSignature(this,e,dt);continue}
       if(e.kind==='beetle'){this.beetle(e,dt);continue}
       if(e.lesson!=null){
         e.windup=Math.max(0,e.windup-dt);e.face=p.x>e.x?1:-1;
@@ -576,7 +578,7 @@ class Arena {
     }
     if(!victim)return;
     const hp=victim.hp,xx=victim.x,yy=victim.y;
-    this.hurtEnemy(victim,2+(q.charged?2:0));
+    this.hurtEnemy(victim,2+(q.charged?2:0),q.x,true);
     if(victim.hp===hp)return;
     q.spent=true;q.hitAt=this.time;
     // Only the unit we parried loses contact damage. Other hazards stay live.
@@ -622,14 +624,18 @@ class Arena {
     this.castAt=this.time;this.castX=p.x;this.castY=p.y-37;this.castAngle=angle;
     this.cool=this.powers.effects[4]?.18:.30;this.jBuffer=0;sfx.play('cast');
   }
-  hurtEnemy(e,amount){
+  hurtEnemy(e,amount,sourceX=this.player.x,plunge=false){
     const i=this.enemies.indexOf(e);
     if(i<0||e.hp<=0||amount<=0||this.rising)return;
+    if(e.signature){
+      amount=shieldDamage(this,e,amount,sourceX,plunge);
+      if(!amount)return
+    }
     onContact(this,e,amount);
     e.hp=Math.max(0,e.hp-amount);e.blink=.15;
     this.burst(e.x,e.y,8,['#fff5cb','#fff','#fff291'],197,150);
     if(e.hp){
-      if(e.boss)counterClose(this,e);
+      if(e.boss&&!e.signature)counterClose(this,e);
       if(e.boss&&e.phase===1&&e.hp<=e.maxHp/2){
         e.phase=2;e.until=Math.min(e.until,1);
         if(e.variant===2){
@@ -643,6 +649,7 @@ class Arena {
       }else sfx.play('strike');
       return;
     }
+    if(e.signature)cancelSignature(e);
     this.kills++;this.enemies.splice(i,1);
     this.motifs=this.motifs.filter(h=>h.id!==e.id);
     this.shots=this.shots.filter(s=>s.caster!==e.id||s.ttl<=0);
@@ -688,7 +695,7 @@ class Arena {
       const e=this.enemies.find(e=>Math.hypot(b.x-e.x,b.y-e.y)<(e.boss?57:34));
       if(e){
         this.friendly.splice(i,1);
-        this.hurtEnemy(e,b.charged?2:1);
+        this.hurtEnemy(e,b.charged?2:1,b.x);
       }else if(b.age>1.5||b.x<this.cam-45||b.x>this.cam+1325||b.y<-30||b.y>640)
         this.friendly.splice(i,1);
     }
@@ -762,6 +769,10 @@ class Arena {
     }
     // Include the final movement tick of a dash in its protection window.
     const dashing=wasDashing||action==='dash';
+    if(this.boss?.signature){
+      signatureContact(this,this.boss,dashing);
+      if(this.won||!this.life)return
+    }
     advanceMotifs(this,dashing);
     if(!this.life)return;
     this.fieldStep(dashing);

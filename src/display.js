@@ -64,7 +64,7 @@ function interfaceArt(){
    else if(state==='home')landing(age);
    else if(state==='play'){
      hurtOverlay(arena);battleHud(arena);
-     if(arena.practice&&!touch)txt('龍爪練習   ·   R 重試',1240,681,17,'#f0d5ab',600,'right');
+     if(arena.practice&&!touch)txt((arena.level===2?'龍爪練習':'練習')+'   ·   R 重試',1240,681,17,'#f0d5ab',600,'right');
    }else endPanel();
    toolbar3();
  }

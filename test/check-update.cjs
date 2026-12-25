@@ -184,6 +184,72 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
  });
  for(const t of timings)assert(t.length===2&&t[0]>=.95&&t[0]<1.14&&t[1]-t[0]>=4&&t[1]-t[0]<4.5);
  console.log('PASS 20 fields + ceiling variant and all outfits in both renderers, five skill unlocks, combos, patrol clocks');
+ // Simulate the individual ways of answering the new moves. Use normal
+ // movement, attack and damage code, without relying on the relay routes.
+ const signatures=await read(()=>{
+   const run=(a,n,input=()=>[])=>{
+     for(let j=0;j<n;j++){
+       const [d=0,k=false,l=false,attack=false,down=false]=input(j);
+       a.step(STEP,d,k,true,l,attack,-1,down);
+       if(j%44===7)render()
+     }
+   };
+   const duel=(l,r,x)=>{
+     home();setRole(r);arena=new Arena(l,9,r,{time:0,kills:0});changeState('play');
+     const a=arena,b=a.boss;b.age=1;
+     if(l===1)b.x=a.cam+640;
+     a.player.x=a.cam+x;a.telegraph(b);return a
+   };
+   const check=(ok,name)=>{if(!ok)throw Error('Signature check: '+name)};
+   for(const gpu of [true,false]){
+     usingGL=gpu;
+     for(const r of [0,1]){
+       const echo=duel(1,r,408);run(echo,202,j=>[1,j===31]);
+       check(echo.life===echo.maxLife&&echo.boss.hp===echo.boss.maxHp-7&&!echo.boss.signature,'echo lure');
+       const still=duel(1,r,408);run(still,145);
+       check(still.life===still.maxLife-2&&!still.boss.signature,'echo contact');
+       const ice=duel(3,r,505);run(ice,299,j=>[0,j===82]);
+       check(ice.boss.signature?.type==='stagger'&&ice.life===ice.maxLife,'high lane crystal');
+       const turn=duel(3,r,505);run(turn,450,j=>[0,j===218]);
+       check(turn.boss.signature?.pass===1&&turn.life===turn.maxLife,'miss then reverse');
+       const guard=duel(5,r,545);run(guard,90);const b=guard.boss;
+       run(guard,28,j=>[0,false,false,j===0]);
+       check(b.hp===b.maxHp&&b.signature?.blocks===1,'blocked regular attack');
+       run(guard,52,j=>[j===0?1:0,false,j===0]);run(guard,28,j=>[0,false,false,j===0]);
+       check(b.hp<b.maxHp-5&&b.signature?.type==='stagger','dash behind and break '+[r,b.hp,guard.player.x-b.x,b.signature?.type]);
+       const freeze=duel(5,r,545);run(freeze,100);freeze.powers.cast(freeze,1);
+       check(freeze.boss.frozen>0&&!freeze.boss.signature,'interrupt guard');
+     }
+     const down=duel(5,1,593);run(down,94);
+     const p=down.player;p.y=361;p.grounded=false;p.vy=160;
+     run(down,4,j=>[0,false,false,j===0,true]);
+     check(down.boss.signature?.type==='stagger'&&p.vy<0,'plunge and bounce');
+     const flurry=duel(5,0,340);run(flurry,217,()=>[0,false,false,true]);
+     const shield=flurry.boss.signature;
+     check(shield.blocks>=3&&shield.warned&&shield.slam<3.1,'three blocks accelerate bash');
+     const parry=duel(5,1,372);run(parry,332);
+     parry.powers.cast(parry,2);run(parry,63);
+     check(parry.life===parry.maxLife&&parry.boss.hp===parry.boss.maxHp-5,'parry bash')
+   }
+   usingGL=true;return brush.renderer.gl.getError()
+ });
+ assert.equal(signatures,0);
+ const url=p.url().split('?')[0];
+ for(const level of [1,3,5]){
+   await p.goto(url+'?boss='+(level+1));await wait();
+   assert.deepEqual(await read('[arena.level,practiceIntro(),state]'),[level,true,'pause']);
+   if(level===1)await snap('duel');
+   const prev=await read('role'),data=await read('JSON.stringify([times,duels])');
+   await click('alt');assert.deepEqual(await read('[role,arena.level,state]'),[1-prev,level,'pause']);
+   await click('resume');await read('for(let j=0;j<152;j++)step();render()');
+   assert.equal(await read('arena.boss.signature.type'),({1:'echo',3:'rush',5:'guard'})[level]);
+   await key('r');assert.deepEqual(await read('[arena.level,state,arena.time]'),[level,'play',0]);
+   await read('arena.hurtEnemy(arena.boss,1000);finish();for(let j=0;j<200;j++)step()');
+   assert.deepEqual(await read('[state,JSON.stringify([times,duels])]'),['victory',data]);
+ }
+ await read('home();practice();render()');
+ assert.deepEqual(await read('[arena.level,arena.rising,arena.practice]'),[2,true,true]);
+ console.log('PASS both roles, echo lure, ice trap, reversal, guard, counters, practice links and saves');
  assert.deepEqual(errors,[]);console.log('PASS 9 roads, no outside attacks, all nine W exits, survival, touch layout and Canvas fallback');
  }finally{await b.close()}
 })().catch(e=>{console.error(e.stack.slice(0,1300));process.exitCode=1})

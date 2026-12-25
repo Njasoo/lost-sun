@@ -122,7 +122,7 @@ class Powers {
     sfx.play(i===2?'frost':i===3?'dash':'cast')
   }
   stagger(a,e,t){
-    if(e.boss)a.field=null;
+    if(e.boss){a.field=null;cancelSignature(e)}
     a.motifs=a.motifs.filter(h=>h.id!==e.id);
     if(e.dive){e.baseX=e.x;e.baseY=clamp(e.y,245,385);e.dive=null}
     e.frozen=t;e.windup=e.rush=0;e.until=Math.max(.55,e.until)
@@ -183,7 +183,7 @@ class Powers {
       const e=s.target,dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);
       if(d<=(e.boss?44:25)+Math.max(0,dt*1200-10)){
         this.stars.splice(i,1);
-        a.hurtEnemy(e,s.echo?8:e.frozen>0?3:2);
+        a.hurtEnemy(e,s.echo?8:e.frozen>0?3:2,s.x);
         continue;
       }
       // Fan out first, then bend smoothly towards the moving target.
@@ -222,6 +222,7 @@ class Powers {
       a.next=Math.max(a.next,a.time+1.6);
       for(const e of a.enemies.slice()){
         if(e.dive){e.baseX=e.x;e.baseY=clamp(e.y,245,385);e.dive=null}
+        if(e.boss)cancelSignature(e);
         e.frozen=1.6;e.windup=e.rush=0;e.until=Math.max(.55,e.until);
         if(Math.hypot(e.x-x,e.y-y)<=350)a.hurtEnemy(e,3);
       }

@@ -160,6 +160,7 @@ function paintWorld(a){
   if(a.exit)drawGate(a);
   encounterArt(a);
   drawMotifs(a);
+  if(a.boss?.signature)drawSignature(a,a.boss);
   if(front)drawField(a);
   drawGroundStrikes(a);
   shadow(p.x,p.y);

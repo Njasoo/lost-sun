@@ -142,18 +142,19 @@ function endPanel(){
  box(0,0,1280,720,'#01091e9e');
  rect(337,116,606,491,20,grad(116,607,'#133e57','#071d30','#041122'),gold,2);
  rect(345,124,590,475,15,null,'#99c1cd66');
- const head=p?'暫停':a.chain?(v?'連戰完成':'連戰結束'):v?(a.level===8?'旅程完成':'關卡完成'):(sur&&record?'新紀錄':'挑戰結束');
+ const intro=practiceIntro();
+ const head=intro?chapters[a.level].boss:p?'暫停':a.practice&&v?'練習完成':a.chain?(v?'連戰完成':'連戰結束'):v?(a.level===8?'旅程完成':'關卡完成'):(sur&&record?'新紀錄':'挑戰結束');
  deco(486,178,-1);deco(794,178);
  txt(head,640,178,43,gold,700,'center',0,serif);
- txt(a.chain?'第 '+(a.chain.index+1)+' 戰　'+roundTitle(a.chain.index):a.practice?'龍爪練習':sur?'無盡生存':chapters[a.level].name+'　·　'+chapters[a.level].boss,640,233,24,'#a1e6fa');
- txt('擊退 '+a.kills+' 隻　　'+timecode(a.clearTime??a.time),640,278,25,ice);
+ txt(a.chain?'第 '+(a.chain.index+1)+' 戰　'+roundTitle(a.chain.index):a.practice?(intro?chapters[a.level].name:a.level===2?'龍爪練習':chapters[a.level].boss+'　·　練習'):sur?'無盡生存':chapters[a.level].name+'　·　'+chapters[a.level].boss,640,233,24,'#a1e6fa');
+ if(!intro)txt('擊退 '+a.kills+' 隻　　'+timecode(a.clearTime??a.time),640,278,25,ice);
  rect(376,312,528,83,10,'#041528da','#99c5d251');
  if(a.chain){
    txt('通過 '+a.chain.done+' / '+rounds.length+'　　最佳 '+relayBest,640,353,22,gold);
 
  }else if(a.practice){
-   txt('火龍　第二階段',640,338,21,gold);
-   txt('練習不影響闖關進度　·　按 N 調整震動',640,372,18,ice,500);
+   txt(a.level===2?'火龍　第二階段':(role?'近戰':'遠程')+'　·　'+skins[skin].name,640,338,21,gold);
+   txt(a.level===2?'練習不影響闖關進度　·　按 N 調整震動':'練習不影響闖關進度',640,372,18,ice,500);
  }else if(v){
    const skill=rewards[a.level];
    if(skill){

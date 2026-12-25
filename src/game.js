@@ -42,7 +42,9 @@ function markDuel(level,data){
 function stageLabel(){
   return duels[selected]?'續戰首領':times[selected]?'再次挑戰':'進入關卡'
 }
+function practiceIntro(){return arena?.practice&&arena.time===0&&state==='pause'}
 function retryLabel(){
+  if(practiceIntro())return '開始練習';
   if(state==='pause')return '繼續遊戲';
  if(arena?.chain)return '重新連戰';
  if(arena?.practice)return '再次練習';
@@ -50,6 +52,7 @@ function retryLabel(){
   return arena?.boss?'重戰首領':'再試一次'
 }
 function altLabel(){
+ if(practiceIntro())return '切換職業';
  if(arena?.chain)return state==='pause'?'重新連戰':'切換職業';
  if(arena?.practice)return state==='pause'?'重新練習':'切換職業';
   if(state==='pause')return arena.boss?'重戰首領':'重新開始';
@@ -112,14 +115,14 @@ function changeState(next) {
  keys.clear();jumpEdges.length=skills.length=0;lastDir=tapDir=0;downEdge=dashEdge=attackEdge=false;
  hover=down='';updateButtons();syncScore();
 }
-function practice(){
+function practice(level=arena?.practice?arena.level:2,preview=false){
  if(!ready)return;
  syncRole();
- arena=new Arena(2,progress(),role,{time:0,kills:0});
+ arena=new Arena(level,progress(),role,{time:0,kills:0});
  arena.forge=forge;arena.trait=equipped[role];arena.practice=true;
- arena.hurtEnemy(arena.boss,Math.ceil(arena.boss.maxHp/2));
+ if(level===2)arena.hurtEnemy(arena.boss,Math.ceil(arena.boss.maxHp/2));
  record=firstClear=false;last=performance.now();accumulator=0;
- changeState('play');sfx.play('start');
+ changeState(preview?'pause':'play');if(!preview)sfx.play('start');
 }
 function start(level=selected,fresh=false){
  if(!ready||level>progress()||level>8||level< -1)return;
@@ -171,7 +174,7 @@ button('cycleRole','切換職業',668,24,155,50,()=>setRole(1-role));
 button('journey','闖關冒險',247,335,247,71,()=>chapterPage());
 button('music','關閉配樂 (B)',901,85,217,46,switchScore);
 button('shake','畫面震動 (N)',162,85,217,46,toggleShake);
-button('practice','龍爪練習 (T)',839,577,271,54,practice);
+button('practice','龍爪練習 (T)',839,577,271,54,()=>practice(2));
 button('guide','玩法 (H)',840,24,126,50,guideOpen);
 button('guideClose','返回首頁',496,571,288,70,guideBack);
 button('relay','連戰 (Q)',516,335,248,71,relayStart);
@@ -192,7 +195,9 @@ button('alt','重新開始',652,514,210,62,()=>{
    relayStart();return
  }
  if(arena.practice){
-   if(state==='pause')practice();else{home();setRole(1-role);practice()}
+   const level=arena.level,preview=practiceIntro();
+   if(state!=='pause'||preview){home();setRole(1-role)}
+   practice(level,preview)
    return
  }
  if(state==='over'&&arena.boss)start(arena.level,true);
@@ -254,7 +259,7 @@ function input(code){
  if(s==='home'&&code==='KeyQ'){relayStart();return}
  if(s==='home'){if(yes||code==='KeyJ')chapterPage();return}
  if(s==='pause'||s==='victory'||s==='over'){
-   if(esc){if(s==='pause')pauseGame();else goBack()}
+   if(esc){if(s==='pause'&&!practiceIntro())pauseGame();else goBack()}
    else if(code==='KeyR')arena.chain?relayStart():start(arena.level);
    else if(code==='KeyP'&&s==='pause')pauseGame();
    else if(yes&&screenAge>.25)advanceChoice();
@@ -374,6 +379,9 @@ async function boot(){
  await setupDisplay();
  dragonBody.prepare();
  ready=true;updateButtons();document.getElementById('load').hidden=true;
+ // Practice deep links never set a checkpoint, unlock a stage or write a time.
+ const level=Number(new URLSearchParams(location.search).get('boss'))-1;
+ if([1,3,5].includes(level))practice(level,true);
  frame(performance.now())
 }
 Promise.all([...new Set(landImages),chart].map(img=>img.decode())).then(boot).catch((error)=>{
