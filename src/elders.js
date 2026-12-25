@@ -804,20 +804,92 @@ const drawElder=(()=>{
     }
     pen.restore();
   }
-  drawElder.plate=(t,blue)=>{
-    prepare(5);
-    const light=blue?'#95efff':'#ffca67';
-    joint(0,-4,0,.63,.63,()=>stamp('armor'));
-    if(blue){
-      path('M-45 -18L-69 -38L-62 -11L-70 6L-46 4L-17 17L6 37L34 3L14 -10Z',grad(-38,36,'#e9ffff','#599acb','#122849'),'#08132b',2);
-      penline('M-63 -25L-44 -6L-23 3L6 26L22 7',light,2);
-      path('M-14 -21L-19 -53L-34 -92L-1 -70L12 -89L38 -66L25 -26L11 -12Z',grad(-89,-12,'#96c5ef','#132845','#091623'),'#12284c',2.4);
-      path('M-22 -78L0 -58L34 -65L14 -44L-5 -39L-4 -26Z',grad(-75,-34,ice,'#80efff','#3271df'),'#07111c',2);
-      penline('M3 -31L25 -48M9 -25L19 -32',light,2)
-    }else{
-      joint(5,-21,-.04,.67,.67,()=>stamp('helm'));
-      penline('M-5 -40L5 -36L19 -42',light,2.3)
+  drawElder.fur=(d,x,y,w,h,n,a,s,l)=>{
+    seed=0x7c4af1;hairs(d,x,y,w,h,n,a,s,l,.31)
+  };
+  drawElder.runningWolf=(t,q,blink)=>{
+    prepare(3);
+    const bob=sin(3*t);
+    // Offset the muzzle beyond the shoulder, with the far cheek foreshortened.
+    joint(-9,4,-.13-.04*q,-.68,.61,()=>stamp('ruff'));
+    joint(13,4,.06,.38,.52,()=>stamp('ruff'));
+    joint(15+q*7,-6+2*bob,.06+.045*q,.59,.63,()=>{
+      joint(5,14+q*12+sin(t*4)*3,-.06,.96,.94,()=>stamp('jaw'));
+      stamp('wolf');
+      pair(()=>{
+        halo(33,-11,23+q*17,'#1ab9ffb3');
+        ink('M19 -9L48 -19Q37 -3 19 -9Z','#b3f4ff');
+        glint(36,-13,2.4+q,'#ffffff')
+      })
+    });
+    if(blink>0)halo(7,-4,92,'#fffbe4ab')
+  };
+  // Keep the patina, dark recesses and engraved trim from the breastplate
+  // on the smaller plates as well. These are built only on first use.
+  function sentinelPlates(){
+    if(current(cache.get('crestBlue')))return;
+    const edged=(d,x,y,w,h)=>{
+      path(d,ramp(x,y,x+w,y+h*.28,'#c3995c','#614124','#1d181a','#0c0c16','#423124','#140f13','#967044'),black,1.68);
+      trim(d,()=>ageMetal(x,y,w,h,Math.floor(w*h*.14)))
+    };
+    bake('thigh',-26,-14,52,70,()=>{
+      edged('M-16 -7L20 -3L12 45L-6 50L-17 29Z',-18,-8,38,61);
+      for(let j=0;j<3;j++)joint(-3,1+j*11,0,1-j*.11,1,()=>{
+        edged('M-19 1L-5 7L17 -6L19 10L-4 22L-22 14Z',-22,-6,42,30);
+        penline('M-18 1L-4 9L15 -3M-19 12L-5 18L17 6','#e4ba73',1.1);
+        gem(-4,12,2.6,4.7,'#ffc475')
+      })
+    });
+    bake('shin',-25,-23,53,69,()=>{
+      edged('M-14 -4L15 -9L8 30L14 38L-7 42L-13 18Z',-15,-10,34,52);
+      edged('M-15 -6L-21 -14L-6 -10L0 -20L8 -10L18 -15L12 -2L15 4L-1 21L-18 3Z',-23,-20,46,42);
+      ink('M-12 0L-6 2L0 14L7 -2L-1 -10Z','#080814');
+      penline('M-17 -11L-5 -5L0 -16L8 -5L14 -10M-15 3L-1 18L12 5M-8 15L0 31L10 14M-7 31L1 37L9 32','#d4a55c',1.35);
+      gem(-1,0,5.7,8.6,fire);penline('M0 21L0 29','#ffe3a0',1)
+    });
+    bake('boot',-17,-24,48,28,()=>{
+      edged('M-12 -17L5 -19L17 -11L28 -4L25 0H-13L-15 -6Z',-15,-20,44,21);
+      penline('M-11 -7L2 -9L9 -15M-12 -2L19 -3L26 -5L16 -8M6 -7L12 -12M11 -5L16 -9','#e1b96f',1.35)
+    });
+    bake('gauntlet',-19,-14,40,62,()=>{
+      edged('M-13 -1L-17 -9L14 -4L6 30L12 40L3 43L-14 37L-10 17Z',-17,-10,34,55);
+      penline('M-13 0L0 8L10 0M-12 8L-1 17L7 9M-10 15L-1 24L7 17M-8 26L2 32L7 28','#d6aa64',1.3)
+    });
+    bake('crestBlue',-65,-120,130,144,()=>{
+      edged('M-46 -17L-60 -102L-22 -75L9 -111L25 -82L60 -102L47 -43L30 -3L-1 18Z',-61,-112,122,133);
+      ink('M-35 -55L0 -37L41 -55L25 -11L0 12L-27 -16Z','#060814');
+      edged('M-48 -83L-15 -62L5 -93L18 -55L49 -82L35 -46L1 -25L-38 -43Z',-51,-93,102,71);
+      penline('M-53 -87L-21 -65L8 -101L21 -64L51 -88L41 -46L1 -19L-41 -42L-49 -67M-37 -25L0 8L26 -17M-34 -55L5 -32L33 -55','#ffd17b',1.94);
+      gem(3,-61,8,16,fire)
+    });
+  }
+  function steel(name,blue){
+    if(!blue){stamp(name);return}
+    const key='steel-'+name;
+    if(!current(cache.get(key))){
+      const src=cache.get(name),c=layer(src.width,src.height,()=>{
+        pen.drawImage(src,0,0);
+        const pixels=pen.getImageData(0,0,src.width,src.height),d=pixels.data;
+        for(let i=0;i<d.length;i+=4){
+          if(!d[i+3])continue;
+          const r=d[i],g=d[i+1],b=d[i+2];
+          d[i]=.71*b+.13*r;d[i+1]=g*.45+r*.52;d[i+2]=r*.94+b*.42
+        }
+        pen.putImageData(pixels,0,0)
+      });
+      c.at=src.at;cache.set(key,c)
     }
+    stamp(key)
+  }
+  drawElder.jointPlate=(name,blue)=>{
+    sentinelPlates();steel(name,blue)
+  };
+  drawElder.plate=(t,blue)=>{
+    prepare(5);sentinelPlates();
+    const light=blue?'#95efff':'#ffca67';
+    joint(0,-4,0,.63,.63,()=>steel('armor',blue));
+    joint(5,-21,-.04,.67,.67,()=>steel(blue?'crestBlue':'helm',blue));
+    penline('M-5 -40L5 -36L19 -42',light,2.3);
     glowEye(5,12,18+3*sin(6*t),light)
   };
   drawElder.prepare=prepare;

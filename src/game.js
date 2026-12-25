@@ -379,7 +379,7 @@ function advanceFrame(now){
 async function boot(){
  prepareLand(landImages);
  await setupDisplay();
- dragonBody.prepare();
+ dragonBody.prepare();prepareGroundArt();
  ready=true;updateButtons();document.getElementById('load').hidden=true;
  // Practice deep links never set a checkpoint, unlock a stage or write a time.
  const level=Number(new URLSearchParams(location.search).get('boss'))-1;
