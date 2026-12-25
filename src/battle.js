@@ -125,7 +125,8 @@ class Arena {
       e.baseX=e.x=keep;
       e.baseY=e.y=e.lesson?rand(313,399):rand(493,567);
       e.hp=e.maxHp=e.lesson?3:4;
-      e.until=1.52+.27*(e.id%3);
+      // Keep the visible wind-up. Give the first attack priority over repeats.
+      e.until=.46+.08*(e.id%3);
     }
     this.enemies.push(e);
     sfx.play('summon');
@@ -265,7 +266,7 @@ class Arena {
   telegraph(e){
     if(!e.boss&&e.lesson!=null){
       sendMotif(this,e,e.lesson);e.fired++;
-      this.mobBeat=this.time+1.82;e.until=4.68+.18*(e.id%3);return
+      this.mobBeat=this.time+1.54;e.until=4.02+.16*(e.id%3);return
     }
     const p=this.player,aim=Math.atan2(p.y-34-e.y,p.x-e.x);
     const ray=(angle,kind,delay=.45)=>this.launch(e.x,e.y,angle,kind,'enemy',delay,e.id);
@@ -491,7 +492,10 @@ class Arena {
           e.x=clamp(e.baseX+Math.sin(e.age*drift+e.id)*(e.lesson?67:47),this.cam+69,this.cam+1211);
           e.y=e.baseY+Math.sin(e.age*2.4+e.id)*(e.lesson?37:10);
         }
-        if(e.until<=0&&this.time>=this.mobBeat)this.telegraph(e);
+        if(e.until<=0&&this.time>=this.mobBeat){
+          const firstWaiting=e.fired&&this.enemies.some(o=>o.lesson!=null&&!o.fired&&o.until<=0&&o.hp>0&&!(o.frozen>0));
+          if(!firstWaiting)this.telegraph(e)
+        }
         continue
       }
       if(e.dive){this.diveStep(e,dt);continue}
@@ -581,7 +585,7 @@ class Arena {
     const k=clamp(near/Math.max(1,Math.hypot(xx-q.x,yy-q.y)),0,1);
     q.hitX=q.x+(xx-q.x)*k;q.hitY=Math.max(p.y+5,q.y+(yy-q.y)*k);
     this.burst(q.hitX,q.hitY,13,['#fffcd7','#afefff','#ffd473'],244,176);
-    p.rebound();
+    p.rebound();this.powers.afterBounce(this);
   }
   cut(){
     const p=this.player,x=p.x,y=p.y-36;
@@ -598,10 +602,6 @@ class Arena {
     this.slash={x,y,angle,at:this.time,combo,charged:this.charged};
     this.bladeDelay(combo===3?.67:.50);
     sfx.play('cast');
-    const siphon=this.powers.effects[6];
-    if(combo===3&&targets.length&&siphon&&siphon.count<2&&this.life<this.maxLife){
-      siphon.count++;this.life++;this.burst(p.x,y,15,['#8affe1','#fff8c0'],127);
-    }
     for(const {e,dx,dy} of targets){
       if(combo===3||dx*Math.cos(angle)+dy*Math.sin(angle)>-16)
         this.hurtEnemy(e,[0,2,2,3][combo]+(this.charged?2:0));
@@ -620,7 +620,7 @@ class Arena {
     const angle=target?Math.atan2(target.y-p.y+37,target.x-p.x):p.face===1?0:Math.PI;
     this.friendly.push({x:p.x,y:p.y-37,angle,age:0,charged:this.charged,speed:this.trait==='swift'?1512.5:1210,target:target?.id});
     this.castAt=this.time;this.castX=p.x;this.castY=p.y-37;this.castAngle=angle;
-    this.cool=this.powers.effects[6]?.18:.30;this.jBuffer=0;sfx.play('cast');
+    this.cool=this.powers.effects[4]?.18:.30;this.jBuffer=0;sfx.play('cast');
   }
   hurtEnemy(e,amount){
     const i=this.enemies.indexOf(e);
@@ -805,9 +805,6 @@ class Arena {
     this.life=Math.max(0,this.life-(s.heavy?3:s.bossShot?2:1));this.shield=(s.bossShot?1.14:1.55)+(this.trait==='guard'?.35:0);this.hurtDelay=this.shield;this.lastImpact=this.time;
     kickCamera(this,s.bossShot?5.5:2.6,s.bossShot?.18:.12,s.x<this.player.x?-1:1,false);
     this.burst(this.player.x,this.player.y-36,24,['#ff432b','#fff8b9','#ffbd25','#ff7747'],340,310);
-    if(!this.role&&!this.life&&this.powers.effects[9]){
-      this.powers.effects[9]=null;this.life=3;this.powers.effects[2]={gain:3,age:0,duration:1.5};
-    }
     sfx.play('hit');this.cueAge=0;
   }
 }

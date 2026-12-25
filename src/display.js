@@ -1,16 +1,16 @@
 let glAvailable=false,usingGL=false,glView=null,hud=null,brush=null,glVersion='WebGL';
-let message='',messageUntil=0,fieldNotice=null;
+let message='',messageUntil=0;
 function announce(s){message=s;messageUntil=performance.now()+2200}
 function engineName(){return usingGL?'PixiJS · '+glVersion:'Canvas 2D'}
 function switchEngine(){
   if(!glAvailable){announce('WebGL 暫時無法使用，已啟用 Canvas 2D');return}
   usingGL=!usingGL;
   saveLocal('renderer',usingGL?'webgl':'canvas');
-  resetMeter();announce(engineName());
+  announce(engineName());
 }
 function fallback(reason){
   const active=usingGL;
-  glAvailable=false;usingGL=false;resetMeter();
+  glAvailable=false;usingGL=false;
   if(active&&state==='play')pauseGame();
   if(active)announce(reason);
 }
@@ -46,33 +46,6 @@ async function setupDisplay(){
     glAvailable=false;usingGL=false;announce('無法啟動 WebGL，已改用 Canvas 2D');
   }
 }
-function resetMeter(){
- fpsFrom=fpsCount=fpsLast=longFrame=0;fpsText='— FPS';
-}
-function fpsMeter(now){
- if(!showFPS||state!=='play')return;
- if(!fpsFrom)fpsFrom=now;
- else if(now>fpsLast){fpsCount++;longFrame=Math.max(longFrame,now-fpsLast)}
- fpsLast=now;
- const span=now-fpsFrom;
- if(span>=995){
-   fpsText=Math.round(fpsCount*1000/span)+' FPS   ·   最長 '+Math.round(longFrame)+' ms';
-   fpsFrom=now;fpsCount=longFrame=0;
- }
- const y=touch?109:681;
- pen=usingGL?hud:ctx;pen.save();
- try{
-   rect(18,y-18,337,36,9,'#021326e6','#79a7ba45');
-   txt(engineName(),92,y,15,usingGL?'#95e6da':gold,600);
-   box(168,y-8,1,16,'#92adc960');txt(fpsText,260,y,15,ice,600);
- }finally{pen.restore();pen=ctx}
-}
-function fieldCaption(){
- if(!fieldNotice||state!=='play')return;
- const {desc,col,q}=fieldNotice;
- rect(500,94,280,38,19,'#140d22e8',col,1.3);
- txt(desc,640,113,19,'#fff9de');rect(531,130,218*q,3,1.5,col)
-}
 function sceneArt(){
  if(state==='map')paint(chart,0,18,1280,568);
  else if(!arena||state==='guide'||state==='bag'||state==='wardrobe'||state==='home')scenery(age);
@@ -90,7 +63,7 @@ function interfaceArt(){
    if(state==='map')mapPage(age);
    else if(state==='home')landing(age);
    else if(state==='play'){
-     hurtOverlay(arena);fieldCaption();battleHud(arena);
+     hurtOverlay(arena);battleHud(arena);
      if(arena.practice&&!touch)txt('龍爪練習   ·   R 重試',1240,681,17,'#f0d5ab',600,'right');
    }else endPanel();
    toolbar3();
@@ -101,7 +74,6 @@ function interfaceArt(){
  }
 }
 function render(){
- fieldNotice=null;
  const view=cameraView(arena);
  if(canvas.hidden!==usingGL)canvas.hidden=usingGL;
  if(glView&&glView.hidden===usingGL)glView.hidden=hud.canvas.hidden=!usingGL;

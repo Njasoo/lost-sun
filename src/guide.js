@@ -55,7 +55,7 @@ function guide(){
  else oval(661,473,22,22,null,'#577991',1.5);
  txt('被動　'+(chosen?.name??'未裝備'),704,458,21,gold,700,'left');
  txt(chosen?.detail??'按 C 打開背包，選一個被動技能',704,488,17,ice,500,'left');
- txt(touch?'首頁或地圖切換職業。戰鬥時左側移動，右側攻擊、跳躍和衝刺。':'C 背包　 X 換職業　 S 造型　 Esc 暫停　 M 靜音　 F 全螢幕　 V 幀率　 G 切換繪圖',640,541,18,'#c7e8f7',500);
+ txt(touch?'首頁或地圖切換職業。戰鬥時左側移動，右側攻擊、跳躍和衝刺。':'C 背包　 X 換職業　 S 造型　 Esc 暫停　 M 靜音　 F 全螢幕　 G 切換繪圖',640,541,18,'#c7e8f7',500);
  wideButton('guideClose',guideReturn==='pause'?'返回暫停':guideReturn==='map'?'返回地圖':'返回首頁',true)
 }
 

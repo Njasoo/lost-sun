@@ -114,7 +114,8 @@ function drawContact(a){
   for(const fx of a.contacts){
     const k=(a.time-fx.at)/(fx.hard?.19:.13);
     if(k<0||k>=1)continue;
-    const decay=1-k,color=fx.hard?'#ffc775':fx.close?'#89fff0':'#a2e9ff';
+    const decay=1-k,look=skins[skin].id;
+    const color=look===3?'#ff9935':look===6?'#9eeaff':look===5?'#d0a6ff':fx.hard?'#ffc775':'#a2e9ff';
     const size=fx.hard?1.18:fx.close?.84:.64;
     pen.save();pen.translate(fx.x,fx.y);pen.rotate(fx.angle-.42);pen.scale(size,size);
     pen.globalAlpha=decay*decay;halo(0,0,60,color+'c4');
@@ -125,6 +126,23 @@ function drawContact(a){
       path('M-5 0 L5 -4 L44 0 L5 4Z',color);
       path('M-2 0 L5 -2 L34 0 L5 2Z','#fffeeb');
       pen.restore();
+    }
+    if(look===3){
+      for(let d of [-1,1]){
+        pen.save();pen.translate(9+35*k,d*24*k);pen.rotate(1.7+d*.8);
+        foxWisp(0,0,0,.74*decay);pen.restore()
+      }
+    }else if(look===6){
+      pen.rotate(-.68);pen.save();pen.scale(.48+k,decay);
+      path('M-92 0L-9 -4L97 0L8 4Z',ice,color,1.6);
+      path('M-38 -8L72 -5L16 -1Z',gold);pen.restore()
+    }else if(look===5){
+      pen.rotate(k*2);
+      for(let i=0;i<4;i++){
+        pen.rotate(TAU/4);
+        path('M3 3L8 -9L56 -5L24 -3L38 3L15 8Z','#ba93ffcb');
+        path('M12 0L41 -5L25 0L16 6Z',ice)
+      }
     }
     glint(0,0,8*decay,ice);
     pen.restore();

@@ -1,15 +1,15 @@
 // The nine shrines sit on the same landscape. Locked places can be inspected.
 const chapters=[
- ['霧林','鹿王','#79f8e4',136,375,'跳過地上的樹根','天亮前的最後一刻，太陽裂成九片。第一片落在鹿角上，森林從此長夜不醒。'],
- ['櫻花宮','蝶后','#ffb2e0',260,217,'避開自己留下的花印','櫻花記住了光消失的那一瞬。蝶后讓那一刻不停重演，連你的腳步也留下倒影。'],
- ['龍窟','火龍','#ffb682',464,400,'離開掌印，跳過龍息','火龍吞下了第三塊碎片。牠一張口，積雪之下就傳來了冰河破裂的聲音。'],
- ['雪山','白狼','#a9eaff',659,205,'看冰痕高低，跳過低撲','雪線向北退去，狼群的足跡停在山巔。崖下的海裡，竟有一座城還亮著燈。'],
- ['海底城','守鐘人','#68ffde',904,421,'潮水升高時用二段跳','守鐘人每敲一次鐘，潮水就升高一丈。讓鐘聲停下，通往王宮的石階就會露出來。'],
- ['王宮','金甲守衛','#ffe49c',1137,329,'躲進金光之間的空隙','王宮石壁刻著當年的誓言。為了留住最後一日，守衛親手擊碎了太陽。'],
- ['神木','風鈴','#9dffc2',895,284,'從風牆缺口穿過','高過王城的大樹上懸著一口風鈴。它的影子指向星空中空出來的位置。'],
- ['星空','星盤','#bce6ff',834,130,'看準星環收放的方向再衝刺','第八片歸位，星盤重新轉動。最亮的星帶著八道微光，向天門飛去。'],
- ['天門','黑日','#ffdb88',1100,151,'換邊、避熱浪、穿星環','最後一塊碎片藏在黑日裡。穿過天門，就能找回太陽。']
-].map(([name,boss,color,x,y,hint,lore])=>({name,boss,color,x,y,hint,lore}));
+ ['霧林','鹿王','#79f8e4',136,375,'天亮前的最後一刻，太陽裂成九片。第一片落在鹿角上，森林從此長夜不醒。'],
+ ['櫻花宮','蝶后','#ffb2e0',260,217,'櫻花記住了光消失的那一瞬。蝶后讓那一刻不停重演，連你的腳步也留下倒影。'],
+ ['龍窟','火龍','#ffb682',464,400,'火龍吞下了第三塊碎片。牠一張口，積雪之下就傳來了冰河破裂的聲音。'],
+ ['雪山','白狼','#a9eaff',659,205,'雪線向北退去，狼群的足跡停在山巔。崖下的海裡，竟有一座城還亮著燈。'],
+ ['海底城','守鐘人','#68ffde',904,421,'守鐘人每敲一次鐘，潮水就升高一丈。讓鐘聲停下，通往王宮的石階就會露出來。'],
+ ['王宮','金甲守衛','#ffe49c',1137,329,'王宮石壁刻著當年的誓言。為了留住最後一日，守衛親手擊碎了太陽。'],
+ ['神木','風鈴','#9dffc2',895,284,'高過王城的大樹上懸著一口風鈴。它的影子指向星空中空出來的位置。'],
+ ['星空','星盤','#bce6ff',834,130,'第八片歸位，星盤重新轉動。最亮的星帶著八道微光，向天門飛去。'],
+ ['天門','黑日','#ffdb88',1100,151,'最後一塊碎片藏在黑日裡。穿過天門，就能找回太陽。']
+].map(([name,boss,color,x,y,lore])=>({name,boss,color,x,y,lore}));
 let times=chapters.map((_,i)=>Math.max(0,Number(readLocal('time'+i,0))||0));
 const progress=()=>{const next=times.findIndex(t=>!t);return next<0?9:next};
 let selected=Math.min(8,progress()),firstClear=false;
@@ -121,13 +121,17 @@ function mapPage(t){
  pen.restore();
  txt(c.name,216,560,32,c.color,700,'left',0,serif);
  txt(c.boss,384,560,21,ice,600,'left');
- txt(c.hint,898,560,17,'#bddce4',500,'right');
+
  const lore=p===9&&selected===8?'九塊碎片拼回了太陽。林間的露水落下，天亮了。':c.lore;
  txt(lore,216,607,18,ice,500,'left');
  box(216,637,677,1,'#345267');
+ if(r){
  drawPowerIcon(arts.indexOf(r),238,675,40);
  txt((times[selected]?'已學會':'首次通關')+'  '+r.name,273,675,19,gold,600,'left');
  txt(r.detail,444,675,17,'#c8e3ef',500,'left');
+ }else{
+   glint(238,675,5,gold);txt(times[selected]?'已取得太陽碎片':'首次通關　太陽碎片 ＋1',273,675,19,gold,600,'left');
+ }
  if(locked)txt('先通過第 '+selected+' 關',1092,630,22,'#d3e3f8');
  else wideButton('enterStage',stageLabel(),true);
  if(!locked&&duels[selected])txt('從本關起點重打',1092,686,18,hover==='freshStage'?gold:ice);
@@ -148,15 +152,19 @@ function endPanel(){
    txt('通過 '+a.chain.done+' / '+rounds.length+'　　最佳 '+relayBest,640,353,22,gold);
 
  }else if(a.practice){
-   txt('龍爪拍下前，先離開地面的掌印。',640,338,21,gold);
+   txt('火龍　第二階段',640,338,21,gold);
    txt('練習不影響闖關進度　·　按 N 調整震動',640,372,18,ice,500);
  }else if(v){
    const skill=rewards[a.level];
+   if(skill){
    drawPowerIcon(arts.indexOf(skill),420,353,57);
    txt((firstClear?'學會 '+skill.name+'　·　碎片 +1':'已學會　'+skill.name)+'　 C 背包',671,337,21,gold);
    txt(skill.detail,671,371,17,ice,500);
+   }else{
+     glint(425,353,6,gold);txt(firstClear?'太陽碎片 ＋1':'已取得太陽碎片',661,353,23,gold)
+   }
  }else{
-   txt(sur?'生存紀錄　'+timecode(best):a.exit?'在出口按 W 結算':chapters[a.level].hint,640,353,21,gold);
+   txt(sur?'生存紀錄　'+timecode(best):a.exit?'在出口按 W 結算':a.boss?'首領戰':('區域 '+(a.zone+1)+' / 3'),640,353,21,gold);
  }
  wideButton('resume',retryLabel(),true);
  txt(sur||a.practice||a.chain?'返回首頁':'關卡地圖',523,545,22,hover==='back'?gold:ice);

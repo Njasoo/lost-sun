@@ -128,9 +128,8 @@ function drawHero(x,y,face,size,pose,step,blink,wave,alpha=1,outfit=skin){
 
  const moving=dash||run;
  const fabric=()=>{
- if(id===3)foxTails(t,moving);
- else if(id===5)ninjaTies(t,moving);
- else if(id===0){
+ if(id===5)return ninjaTies(t,moving);
+ {
   // Flowing forked scarf in honey and vermilion.
  const fallBias=fall?-18:up?15:0;
  const trail=run||dash?-70:-53;
@@ -149,7 +148,8 @@ function drawHero(x,y,face,size,pose,step,blink,wave,alpha=1,outfit=skin){
  oval(7,-30,3.8,4,'#ffed93',line,1.2);oval(7,-30,1.6,2,'#fff');
 
  };
- if(pen.gpu)pen.live("fabric",-104,-95,142,119,fabric,2);else fabric();
+ if(id===3)foxTails(t,moving);
+ else if(id!==6){if(pen.gpu)pen.live("fabric",-104,-95,142,119,fabric,2);else fabric()}
  dressBody(id,t,moving);
  if(role){
    const swing=arena?.slash,dt=swing?t-swing.at:1;

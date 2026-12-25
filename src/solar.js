@@ -143,56 +143,56 @@ const dragonBody=(()=>{
  render.prepare=()=>{if(!current(head))layers()};
  return render
 })();
-function dragonField(f,live,q,fade){
-  pen.save();pen.globalAlpha=fade;
+function dragonField(f,live){
+  pen.save();
   if(f.kind===3){
     for(const x of f.spots){
-      pen.save();pen.translate(x,620);
-      if(live<0){
-        box(-92,-166,184,166,grad(-166,0,'#ff532300','#fc342851','#ff2214c2'));
-        box(-92,-7,184,7,'#a1201a');box(-92,-7,184*q,6,'#fff3a7');
-        path('M-90 -103 V-6 H90 V-103',null,'#ffd676',2);
-        for(const dx of [-50,0,50]){
-          pen.save();pen.translate(dx,-53+19*q);
-          path('M-16 -10 L0 2 L16 -10 L0 12Z','#fffecc','#8d2519',2);pen.restore()
-        }
-      }else{
-        const k=clamp(live/.29,0,1);
-        halo(0,0,127*(1-k*.4),'#ff5e1eee');
-        oval(0,-4,102,9,null,'#ffda69',4);
-        for(const d of [-1,1]){
-          pen.save();pen.scale(d,1);
-          path('M40 0 L100 -104 L93 -46 L143 -69 L101 0Z',grad(-115,0,'#ff6c1400','#ffc655','#fffead'));
-          pen.restore();
-        }
+      impactBurst(x,620,live,159,'#ffb346');
+      halo(x,601,114,'#ff722990');
+      for(const side of [-1,1]){
+        pen.save();pen.translate(x,616);pen.scale(side,1);
+        pen.rotate(.46);paintEmber(68,-32,72,126-142*live,side+1);
+        pen.restore()
       }
-      pen.restore()
     }
   }else{
     const dx=f.spots[0]-f.x,dy=620-f.y,h=Math.hypot(dx,dy);
     pen.translate(f.x,f.y);pen.rotate(Math.atan2(-dx,dy));
-    if(live<0){
-      box(-51,0,102,h,'#ff300e55');
-      box(-51,0,2,h,'#ffaf53');box(49,0,2,h,'#ffaf53');
-      box(-2,0,4,h*q,'#fff9ae');
-      oval(0,h-4,51,10,'#fc5636','#fffcc2',2)
-    }else{
-      box(-52,0,104,h,'#ff3b1391');box(-42,0,84,h,'#ff8719d7');
-      for(const side of [-1,1]){
-        pen.save();pen.scale(side,1);
-        for(let i=0;i<11;i++){
-          const u=(i/11+live*2.9)%1;
-          const y=u*h,r=13+9*Math.sin(i*17+live*31);
-          pen.save();pen.translate(32,y);pen.scale(r/19,.65+.42*u);
-          path('M-10 -35 Q34 6 12 35 L-15 11Z',grad(-35,35,'#ff3d1966','#ff932e','#ffe179'));
-          pen.restore();
-        }
-        pen.restore()
-      }
-      box(-31,0,62,h,'#ffcf52');box(-20,0,40,h,'#fffade');
-      halo(0,h,129,'#ff7c22ea');oval(0,h,63,20,'#fff8c8');
+    pen.save();pen.scale(1,h/500);
+    printPart('dragonBreath',()=>{
+      const glow=pen.createLinearGradient(-73,0,73,0);
+      ['#ff5c0000','#ff66109f','#ffac24','#fffb73','#ffac24','#ff66109f','#ff5c0000'].forEach((c,i)=>glow.addColorStop(i/6,c));
+      box(-73,0,146,500,glow)
+    },-73,0,146,500,1);
+    pen.restore();
+    const n=Math.ceil(h/49);
+    for(let i=0;i<n;i++){
+      const u=(i/n+live*1.79)%1;
+      const d=i%2?-1:1;
+      pen.save();pen.translate(d*(17+4*Math.cos(u*8+i)),u*h);
+      pen.rotate(.21*d*Math.sin(u*12+i));pen.scale(d,.82+.19*Math.cos(i+u*9));
+      pen.globalAlpha*=Math.min(1,u*7,(1-u)*10);
+      printPart('breathCurl',()=>{
+        path('M-15 -95C58 -46 12 -25 38 18Q56 43 24 90Q36 53 11 54L13 72Q-13 56 -10 14Z',grad(-94,87,'#ff431700','#ff5815cc','#ff8a22','#ffcb5400'));
+        path('M-5 -72Q31 -43 25 6L24 -12C14 20 57 16 24 74Q38 38 0 24Z',grad(-70,72,'#ff772d00','#ffb222','#fff673','#ff673800'));
+        path('M-2 -49C22 -32 -1 14 30 28Q5 17 15 40L0 18Z','#fff589');
+        path('M30 -22Q52 0 47 20L45 4Z M45 35L40 53L49 41Z','#ffce5e')
+      },-20,-100,80,198,1.5);
+      pen.restore()
     }
+    pen.save();pen.scale(1,h/500);
+    path('M-13 0Q-36 100 -14 174L-27 161Q-33 232 -11 296L-31 277Q-33 390 -17 500H24Q39 422 17 310L31 330Q20 200 11 158L25 182Q27 54 13 0Z',grad(0,500,'#fffccb','#fffd95','#fffde8'));
+    pen.restore();
+    for(let i=0;i<16;i++){
+      const u=(live*2+i/16)%1;
+      glint((i%2?-1:1)*(42+18*Math.sin(i*7+u*8)),u*h,1.6+3*u,'#fffcc6')
+    }
+    halo(0,18,82,'#ffdb8098');
+    pen.restore();pen.save();
+    const x=f.spots[0];
+    impactBurst(x,620,live,143,'#ffec91');
+    halo(x,610,116,'#ff8e23e0');burnLine(x-80,620,160,69,live)
   }
-  pen.restore();
+  pen.restore()
 }
 

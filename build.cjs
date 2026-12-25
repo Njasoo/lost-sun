@@ -10,7 +10,7 @@ const read = name => fs.readFileSync(name, 'utf8');
 // The sources share one script scope. Keep game.js last so the declarations
 // and the DOM controls exist before boot starts.
 const modules = [
-  'motion', 'sound', 'mistart', 'attire', 'magic', 'threat-art', 'powers',
+  'motion', 'sound', 'mistart', 'inkwork', 'spells', 'attire', 'magic', 'threat-art', 'powers',
   'guardians', 'elders', 'dragon-ink', 'solar', 'arms', 'battle', 'land',
   'field', 'world', 'ui', 'costume', 'chapterui', 'status', 'guide', 'bag',
   'pixi-world', 'impact', 'display', 'patrol', 'locals', 'relay', 'clearing', 'game'

@@ -56,7 +56,6 @@ function altLabel(){
   if(state==='victory'||arena?.boss)return '重打本關';
   return arena?.level<0?'闖關冒險':'返回首頁'
 }
-let showFPS=readLocal('fps','1')!=='0',fpsFrom=0,fpsCount=0,fpsLast=0,fpsText='— FPS',longFrame=0;
 const landImages=[sky,moon,eclipse,beyond,beyond,beyond,wood,spire,temple];
 let role=readLocal('role',0)==='1'?1:0;
 function syncRole(){chooseArts(role);belt=belts[role];skin=looks[role]}
@@ -110,7 +109,6 @@ function updateButtons(){
 }
 function changeState(next) {
  state=next;screenAge=0;
- resetMeter();
  keys.clear();jumpEdges.length=skills.length=0;lastDir=tapDir=0;downEdge=dashEdge=attackEdge=false;
  hover=down='';updateButtons();syncScore();
 }
@@ -224,7 +222,6 @@ function input(code){
  sfx.unlock();
  if(code==='KeyB'){switchScore();return}
  if(state==='play'&&musicPlayer.paused&&!musicPending&&musicOn&&!muted)syncScore();
- if(code==='KeyV'){showFPS=!showFPS;saveLocal('fps',Number(showFPS));resetMeter();return}
  if(code==='KeyG'){switchEngine();return}
  if(code==='KeyN'){toggleShake();return}
  if(code==='KeyT'&&(state==='home'||(state==='guide'&&guideReturn==='home'))){practice();return}
@@ -284,7 +281,7 @@ function input(code){
 }
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(!(state==='bag'&&['Backspace','Delete'].includes(e.code))&&![...directions,'ArrowUp','ArrowDown','KeyK','KeyL','KeyJ','KeyS','KeyC','KeyH','KeyX','KeyW','KeyQ','KeyU','KeyI','KeyO','Space','Enter','Escape','KeyP','KeyR','KeyF','KeyM','KeyV','KeyB','KeyG','KeyT','KeyN'].includes(e.code))return;
+ if(!(state==='bag'&&['Backspace','Delete'].includes(e.code))&&![...directions,'ArrowUp','ArrowDown','KeyK','KeyL','KeyJ','KeyS','KeyC','KeyH','KeyX','KeyW','KeyQ','KeyU','KeyI','KeyO','Space','Enter','Escape','KeyP','KeyR','KeyF','KeyM','KeyB','KeyG','KeyT','KeyN'].includes(e.code))return;
  if(e.target instanceof HTMLButtonElement&&(e.code==='Space'||e.code==='Enter'))return;
  e.preventDefault();if(!e.repeat)input(e.code)
 });
@@ -370,7 +367,7 @@ function advanceFrame(now){
    accumulator+=delta;
    while(accumulator+1e-8>=STEP&&state==='play'){step();accumulator-=STEP}
  }
- render();fpsMeter(now)
+ render()
 }
 async function boot(){
  prepareLand(landImages);

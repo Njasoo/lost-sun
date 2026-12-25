@@ -1,18 +1,33 @@
 const forgeAt=[0,1,3,6,9];
-const bookOrder=[2,0,1,3,4,5,6,7,8,9];
+const bookOrder=[2,0,1,3,4];
 let forge=clamp(Math.floor(Number(readLocal('forge',0)))||0,0,forgeAt.findLastIndex(n=>n<=progress()));
 function readBelt(which){
   const seen=new Set(),decode=s=>{try{return JSON.parse(s)}catch{return null}};
-  const saved=decode(readLocal('slots3_'+which,'null'));
+  const current=decode(readLocal('five_'+which,'null'));
+  const latest=Array.isArray(current)&&current.length===3;
+  const saved=latest?current:decode(readLocal('slots3_'+which,'null'));
   const old=decode(readLocal('belt'+which,which?'null':readLocal('belt','null')));
   const valid=id=>Number.isInteger(id)&&arts[id]&&arts[id].stage<=progress()&&!seen.has(id);
   const migrate=(!Array.isArray(saved)||saved.length!==3)&&Array.isArray(old)&&old.length===4;
   const list=migrate?old.slice(1):Array.isArray(saved)&&saved.length===3?saved:[0,1,2];
-  const out=list.map(id=>{
+  const convert=id=>!latest&&!which?(id===6?4:id===4?-1:id):id;
+  const out=list.map(raw=>{
+    const id=convert(raw);
     if(!valid(id))return -1;
     seen.add(id);return id;
   });
-  if(migrate&&valid(old[0])&&out.includes(-1))out[out.indexOf(-1)]=old[0];
+  if(migrate&&valid(convert(old[0]))&&out.includes(-1)){
+    out[out.indexOf(-1)]=convert(old[0]);seen.add(convert(old[0]));
+  }
+  if(!latest&&(migrate||Array.isArray(saved))){
+    out.forEach((v,j)=>{
+      if(v<0&&list[j]>=0){
+        const id=[j===2?2:j,...bookOrder].find(valid);
+        if(id!==undefined){out[j]=id;seen.add(id)}
+      }
+    });
+    saveLocal('five_'+which,JSON.stringify(out))
+  }
   return out
 }
 const traits=[
@@ -43,17 +58,17 @@ function traitIcon(t,x,y){
 }
 const belts=[readBelt(0),readBelt(1)];let belt=belts[0];
 let inspect=2,bagReturn='home',bagNotice='',noticeAt=0;
-function storeBelt(){saveLocal('slots3_'+role,JSON.stringify(belt))}
+function storeBelt(){saveLocal('five_'+role,JSON.stringify(belt))}
 function newArt(id){
   const preferred=[0,1,2][id];
   belts.forEach((b,j)=>{
     const pos=b[preferred]===-1?preferred:b.indexOf(-1);
-    if(pos>=0&&!b.includes(id)){b[pos]=id;saveLocal('slots3_'+j,JSON.stringify(b))}
+    if(pos>=0&&!b.includes(id)){b[pos]=id;saveLocal('five_'+j,JSON.stringify(b))}
   })
 }
 function openBag(){
   bagReturn=state;bagNotice='';traitFocus=-1;
-  inspect=state==='victory'&&!arena.chain&&!arena.practice?arts.indexOf(rewards[arena.level]):belt.find(i=>i>=0)??2;
+  inspect=state==='victory'&&!arena.chain&&!arena.practice&&rewards[arena.level]?arts.indexOf(rewards[arena.level]):belt.find(i=>i>=0)??2;
   changeState('bag');sfx.play('click')
 }
 function closeBag(){
@@ -99,18 +114,18 @@ function bagControls(code){
     if(!v)return;
     if(traitFocus>=0){
       if(Math.abs(v)===1)traitFocus=1-traitFocus;
-      else inspectArt(bookOrder[(v<0?5:0)+(traitFocus?3:1)]);
-    }else if(v===5&&j>=5||v===-5&&j<5)traitFocus=j%5<3?0:1;
-    else inspectArt(bookOrder[(j+10+v)%10])
+      else inspectArt(bookOrder[traitFocus?3:1]);
+    }else if(Math.abs(v)===5)traitFocus=j%5<3?0:1;
+    else inspectArt(bookOrder[(j+5+v)%5])
   }
 }
 function addBag(){
   button('bag','背包 (C)',987,21,56,56,openBag);
   button('bagClose','關閉背包',1120,55,54,54,closeBag);
   button('forge','強化武器',886,554,262,66,upgrade);
-  button('remove','卸下技能',652,432,133,40,removeArt);
+  button('remove','卸下技能',652,382,133,40,removeArt);
   slotKeys.forEach((k,j)=>button('slot'+j,k+' 技能欄',114+j*233,148,222,63,()=>assign(j)));
-  bookOrder.forEach((id,i)=>button('art'+id,arts[id].name,114+(i%5)*140,258+Math.floor(i/5)*80,128,73,()=>inspectArt(id)));
+  bookOrder.forEach((id,i)=>button('art'+id,arts[id].name,114+(i%5)*140,260,128,98,()=>inspectArt(id)));
   for(let i=0;i<2;i++)button('trait'+i,'被動',114+i*350,568,338,73,()=>toggleTrait(i))
 }
 function bagButtons(){
@@ -157,26 +172,30 @@ function bagPage(){
     txt(key,x+188,179,20,gold,700,'center',0,'Georgia');
     txt(id>=0?arts[id].name:'空位',x+78,179,21,id<0?'#93acbc':ice,600,'left')
   });
-  txt('已學會　'+(unlocked+1)+' / 10',115,235,20,ice,600,'left');
+  txt('已學會　'+arts.filter(v=>v.stage<=unlocked).length+' / 5',115,235,20,ice,600,'left');
 
   bookOrder.forEach((id,j)=>{
-    const x=114+j%5*140,y=258+Math.floor(j/5)*80,lit=arts[id].stage<=unlocked,sel=traitFocus<0&&inspect===id,key=belt.indexOf(id);
-    rect(x,y,128,73,11,sel?'#244653':'#081928',sel?gold:hover==='art'+id?ice:'#3d6376',sel?2.3:1);
+    const x=114+j%5*140,y=260,lit=arts[id].stage<=unlocked,sel=traitFocus<0&&inspect===id,key=belt.indexOf(id);
+    rect(x,y,128,98,11,sel?'#244653':'#081928',sel?gold:hover==='art'+id?ice:'#3d6376',sel?2.3:1);
     pen.save();if(!lit)pen.globalAlpha=.48;
-    drawPowerIcon(id,x+64,y+25,40);
-    txt(arts[id].name,x+64,y+57,17,sel?gold:ice);pen.restore();
+    drawPowerIcon(id,x+64,y+40,51);
+    txt(arts[id].name,x+64,y+79,19,sel?gold:ice);pen.restore();
     if(key>=0)txt(slotKeys[key],x+17,y+17,16,gold,700,'center',0,'Georgia');
     if(!lit)txt('第'+arts[id].stage+'關',x+5,y+13,12,'#a3bfcd',500,'left')
   });
-  rect(114,423,688,94,12,'#071728','#35586d');
-  drawPowerIcon(inspect,159,469,57);
-  txt(a.name,201,451,24,skillTone[inspect],700,'left',0,serif);
-  txt('冷卻 '+a.cd+' 秒',308,452,17,'#a4c8d9',500,'left');
-  if(!owned)txt('擊敗'+chapters[a.stage-1].boss+'後解鎖',780,452,17,gold,500,'right');
+  rect(114,372,688,146,12,'#071728','#35586d');
+  drawPowerIcon(inspect,159,413,55);
+  txt(a.name,201,402,24,skillTone[inspect],700,'left',0,serif);
+  txt('冷卻 '+a.cd+' 秒',308,402,17,'#a4c8d9',500,'left');
+  if(!owned)txt('擊敗'+chapters[a.stage-1].boss+'後解鎖',780,402,17,gold,500,'right');
   if(belt.includes(inspect)){
-    rect(652,432,133,40,18,hover==='remove'?'#244258':'#132d3f','#7291a6');txt('卸下技能',718,452,17,ice)
+    rect(652,382,133,40,18,hover==='remove'?'#244258':'#132d3f','#7291a6');txt('卸下技能',718,402,17,ice)
   }
-  txt(a.detail,201,490,19,ice,500,'left');
+  txt(a.detail,201,442,19,ice,500,'left');
+  box(135,467,644,1,'#365465');
+  const linked=a.combo!=null&&belt.includes(a.combo)&&belt.includes(inspect);
+  glint(151,493,linked?3.4:2,linked?gold:'#83bfce');
+  txt(a.link,173,493,17,linked?gold:'#abd4e4',500,'left');
   txt('被動技能　'+(equipped[role]?1:0)+' / 1',115,544,20,ice,600,'left');
   txt(traitFocus>=0?'Enter 裝備或卸下':'點選裝卸',800,544,17,'#a8c9da',500,'right');
   traits[role].forEach((t,j)=>{

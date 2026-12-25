@@ -1,36 +1,25 @@
 // Stable skill IDs are separate from the three assignable keyboard slots.
 const rangedArts=[
- {name:'追蹤彈',stage:1,cd:6,detail:'五顆星彈追擊敵人，每顆造成 2 點傷害'},
- {name:'冰凍',stage:2,cd:12,detail:'清除敵彈並斷招，凍結敵人 1.6 秒'},
- {name:'回血',stage:0,cd:16,detail:'回復 2 格生命，獲得 1.5 秒無敵'},
- {name:'反彈',stage:3,cd:8,detail:'1.6 秒內擋下首次攻擊，反擊 8 點傷害'},
- {name:'高跳',stage:4,cd:6,detail:'立即騰空，重置二段跳與空中衝刺'},
- {name:'水盾',stage:5,cd:15,detail:'召喚水幕，3 秒內免疫傷害'},
- {name:'速射',stage:6,cd:15,detail:'接下來 4 秒，普攻間隔縮短四成'},
- {name:'突進',stage:7,cd:8,detail:'穿身突進，對沿途敵人造成 9 點傷害'},
- {name:'清彈',stage:8,cd:18,detail:'清除敵彈，其他技能冷卻縮短 5 秒'},
- {name:'復活',stage:9,cd:24,detail:'8 秒內受到致命一擊時，以 3 格生命復起'}
+ {name:'追蹤彈',stage:1,cd:6,detail:'發射 5 枚追擊彈，每枚造成 2 點傷害',combo:1,link:'冰凍中的敵人每枚多受 1 點傷害'},
+ {name:'冰凍',stage:3,cd:12,detail:'清除敵彈並凍結 1.6 秒，近處敵人受到 3 點傷害',combo:0,link:'先冰凍再射出追蹤彈，每枚傷害提高至 3 點'},
+ {name:'回血',stage:0,cd:16,detail:'回復 2 格生命，獲得 1.5 秒無敵',combo:3,link:'成功反彈攻擊，回血剩餘冷卻縮短 5 秒'},
+ {name:'反彈',stage:5,cd:8,detail:'1.6 秒內擋下首次攻擊，反擊 8 點傷害',combo:2,link:'擋下攻擊時，回血剩餘冷卻縮短 5 秒'},
+ {name:'速射',stage:7,cd:15,detail:'接下來 4 秒，普攻間隔縮短四成',combo:0,link:'速射期間使用追蹤彈，額外發射 2 枚'}
 ];
 const bladeArts=[
- {name:'迴旋斬',stage:1,cd:6,detail:'環斬周圍的敵人，造成 11 點傷害'},
- {name:'震地',stage:2,cd:10,detail:'震裂前方地面，擊暈 1 秒並造成 8 點傷害'},
- {name:'招架',stage:0,cd:5,detail:'0.8 秒內格擋一擊，回復 1 格並反擊 5 點'},
- {name:'背刺',stage:3,cd:7,detail:'瞬移至最近的敵人身後，刺擊 9 點傷害'},
- {name:'上挑',stage:4,cd:6,detail:'向上斬擊 8 點傷害，重置空中衝刺'},
- {name:'格擋',stage:5,cd:15,detail:'5 秒內抵消兩次命中，攻擊仍可繼續'},
- {name:'吸血',stage:6,cd:16,detail:'6 秒內連斬第三刀命中回復 1 格，最多兩次'},
- {name:'拔刀斬',stage:7,cd:9,detail:'收刀半秒後橫斬前方，造成 15 點傷害'},
- {name:'破招',stage:8,cd:12,detail:'近身破招，斬落敵彈，對周圍敵人造成 7 點'},
- {name:'三連斬',stage:9,cd:20,detail:'鎖定最近的敵人，三次殘影斬各造成 7 點'}
+ {name:'迴旋斬',stage:1,cd:6,detail:'環斬周圍的敵人，造成 11 點傷害',combo:2,link:'招架成功後 3 秒內，下一次迴旋斬多造成 4 點傷害'},
+ {name:'震地',stage:3,cd:10,detail:'震裂前方地面，擊暈 1 秒並造成 8 點傷害',combo:3,link:'趁敵人暈眩時背刺，傷害提高至 14 點'},
+ {name:'招架',stage:0,cd:5,detail:'0.8 秒內格擋一擊，回復 1 格並反擊 5 點',combo:0,link:'招架成功後 3 秒內，下一次迴旋斬多造成 4 點傷害'},
+ {name:'背刺',stage:5,cd:7,detail:'瞬移到最近的敵人身後，刺擊造成 9 點傷害',combo:1,link:'背刺被震地擊暈的敵人，額外造成 5 點傷害'},
+ {name:'上挑',stage:7,cd:6,detail:'向上斬擊 8 點傷害，重置空中衝刺',link:'起跳後 1.5 秒內下劈命中，上挑冷卻縮短 3 秒，限一次'}
 ];
 let arts=rangedArts;
-const rewardIds=[0,1,3,4,5,6,7,8,9];
-let rewards=rewardIds.map(i=>arts[i]);
-function chooseArts(r){arts=r?bladeArts:rangedArts;rewards=rewardIds.map(i=>arts[i])}
-
+const rewardTable=book=>Array.from({length:9},(_,i)=>book.find(s=>s.stage===i+1));
+let rewards=rewardTable(arts);
+function chooseArts(r){arts=r?bladeArts:rangedArts;rewards=rewardTable(arts)}
 const slotKeys=['U','I','O'];
-const skillTone=['#ffce77','#99e9ff','#79fac5','#d2baff','#d5fcff','#54dfda','#ffb655','#b1f48f','#aaaaff','#ffeaa5'];
-const skillPaint=['#653555','#205ba8','#166954','#6046ab','#24608e','#056073','#994020','#2b6858','#462995','#aa5125'];
+const skillTone=['#ffce77','#99e9ff','#79fac5','#d2baff','#ffd69b'];
+const skillPaint=['#653555','#205ba8','#166954','#6046ab','#99532b'];
 const bonusMarks=[0,5,4,3,2];
 function rune(i,c){
   if(i===4){
@@ -64,17 +53,16 @@ function drawPowerIcon(i,x,y,size=44){
   if(arts===bladeArts){
     pen.save();pen.rotate((i%3-1)*.48);
     const blade=()=>{path('M-2 7L-3 -8L0 -17L3 -8L2 7Z',grad(-17,7,ice,rim,'#31637a'),ink,1);path('M0 -14L-1 5',null,ice,1.3);path('M-6 6H6M0 7V14',null,gold,2.4)};
-    if(i===5)rune(5,rim);
-    else if(i===6){Powers.heart(.73);pen.rotate(.72);blade()}
-    else if(i===9){oval(0,0,12,12,null,rim,2);pen.rotate(.6);blade();pen.rotate(-1.2);blade()}
-    else if(i===2){path('M-13 -3L0 12L13 -3 M-10 -10L0 2L10 -10',null,rim,3);glint(0,-10,2.3,ice)}
+    if(i===2){path('M-13 -3L0 12L13 -3 M-10 -10L0 2L10 -10',null,rim,3);glint(0,-10,2.3,ice)}
     else{
-      if(i===0||i===3||i===7)path('M-14 6 Q-18 -11 9 -14 Q-8 -9 -14 6Z',rim,ice,1.3);
-      if(i===1||i===4||i===8){pen.save();pen.rotate(i===4?Math.PI:.63);blade();pen.restore()}
+      if(i===0||i===3)path('M-14 6 Q-18 -11 9 -14 Q-8 -9 -14 6Z',rim,ice,1.3);
+      if(i===1||i===4){pen.save();pen.rotate(i===4?Math.PI:.63);blade();pen.restore()}
       blade();glint(7,i%2?0:-7,1.6,ice)
     }
     pen.restore()
-  }else if(i>=4)rune(i,rim);
+  }else if(i===4){
+    for(let j=-1;j<2;j++){pen.save();pen.translate(0,j*8);path('M-14 1L3 -3L12 -2L4 2Z',rim);glint(8,-1,1.8,ice);pen.restore()}
+  }
   else if(i===0){
     path('M-13 4 Q-5 -9 12 -14 Q2 -7 0 1 L-4 7Z',grad(-14,7,'#ff7a44','#ffdf61'));
     path('M-12 1 Q-5 -6 0 -7 M0 10 Q10 5 13 -6',null,'#ffbc70',1.5);
@@ -95,22 +83,24 @@ function drawPowerIcon(i,x,y,size=44){
 class Powers {
   constructor(clears=0,role=0){
     this.clears=clears;this.role=role;this.book=role?bladeArts:rangedArts;
-    this.returned=false;
-    this.cd=arts.map(()=>0);
+    this.returned=false;this.riposteUntil=-1;this.liftUntil=-1;
+    this.cd=this.book.map(()=>0);
     this.max=this.book.map(s=>s.cd);
     this.stars=[];
-    this.effects=arts.map(()=>null);
+    this.effects=this.book.map(()=>null);
   }
-  learned(i){return this.clears>=this.book[i].stage}
+  learned(i){return !!this.book[i]&&this.clears>=this.book[i].stage}
   bladeCast(a,i){
     const p=a.player,x=p.x,y=p.y-36,face=p.face;
     const enemies=this.targets(a,x,y),target=enemies[0];
-    if([0,1,3,7,8,9].includes(i)&&!target)return;
-    const fx={x,y,face,age:0,duration:[.38,.63,.8,.36,.48,5,6,.84,.58,1.05][i],count:0};
+    if([0,1,3].includes(i)&&!target)return;
+    const fx={x,y,face,age:0,duration:[.38,.63,.8,.36,.48][i],count:0};
     this.cd[i]=this.max[i];this.effects[i]=fx;
     const hit=(e,damage)=>a.hurtEnemy(e,damage);
     if(i===0){
-      for(const e of enemies)if(Math.hypot(e.x-x,e.y-y)<241+(e.boss?45:16))hit(e,11)
+      fx.bonus=a.time<=this.riposteUntil;
+      this.riposteUntil=-1;
+      for(const e of enemies)if(Math.hypot(e.x-x,e.y-y)<241+(e.boss?45:16))hit(e,fx.bonus?15:11)
     }else if(i===1){
       fx.y=620;
       kickCamera(a,4.4,.16,p.face);
@@ -122,18 +112,14 @@ class Powers {
       p.x=clamp(target.x-p.face*75,p.minX,p.maxX);
       p.y=clamp(target.y+42,110,620);p.vy=0;p.grounded=p.y===620;p.dash=0;
       if((target.x-p.x)*p.face<0)p.face*=-1;
-      fx.toX=p.x;fx.toY=p.y-36;hit(target,9);a.shield=Math.max(a.shield,.4)
+      fx.toX=p.x;fx.toY=p.y-36;fx.bonus=target.frozen>0;hit(target,fx.bonus?14:9);a.shield=Math.max(a.shield,.4)
     }else if(i===4){
+      this.liftUntil=a.time+1.5;
       p.vy=-1110;p.heldTime=.2;p.grounded=false;p.canDash=true;p.dash=p.cooldown=0;p.airDashUsed=false;
       for(const e of enemies)if(Math.abs(e.x-x)<135&&e.y<y+37&&e.y>y-375)hit(e,8);
       a.shield=Math.max(a.shield,.3)
-    }else if(i===8){
-      a.shots.length=0;a.motifs.length=0;
-      for(const e of enemies)if(Math.hypot(e.x-x,e.y-y)<330){
-        this.stagger(a,e,.66);hit(e,7)
-      }
-    }else if(i===9)fx.target=target;
-    sfx.play(i===2||i===5?'frost':i===3?'dash':'cast')
+    }
+    sfx.play(i===2?'frost':i===3?'dash':'cast')
   }
   stagger(a,e,t){
     if(e.boss)a.field=null;
@@ -141,103 +127,50 @@ class Powers {
     if(e.dive){e.baseX=e.x;e.baseY=clamp(e.y,245,385);e.dive=null}
     e.frozen=t;e.windup=e.rush=0;e.until=Math.max(.55,e.until)
   }
-  bladeTime(a){
-    const f=this.effects[7],p=a.player;
-    if(f&&!f.count&&f.age>=.5){
-      f.count=1;f.x=p.x;f.y=p.y-36;
-      if(!a.rising){
-        for(const e of a.enemies.slice())if((e.x-f.x)*f.face>-36&&(e.x-f.x)*f.face<471&&Math.abs(e.y-f.y)<140)a.hurtEnemy(e,15);
-        sfx.play('strike')
-      }
-    }
-    const m=this.effects[9];
-    if(m&&!a.rising&&m.count<3&&m.age>=.12+.31*m.count){
-      if(!a.enemies.includes(m.target))m.target=this.targets(a,p.x,p.y)[0];
-      m.count++;
-      if(m.target){
-        m.x=m.target.x;m.y=m.target.y;
-        a.hurtEnemy(m.target,7);sfx.play('strike')
-      }
+  afterBounce(a){
+    if(a.time<=this.liftUntil){
+      this.liftUntil=-1;
+      this.cd[4]=Math.max(0,this.cd[4]-3);
+      a.burst(a.player.x,a.player.y,9,['#a3ffff','#ffdda3'],137);
     }
   }
   block(a,s){
     if(!this.role)return false;
     if(this.effects[2]){
-      this.effects[2]=null;
+      this.effects[2]=null;this.riposteUntil=a.time+3;
       const e=a.enemies.find(e=>e.id===(s.caster??s.id))||a.boss||this.targets(a,s.x,s.y)[0];
       a.life=Math.min(a.maxLife,a.life+1);
       if(e)a.hurtEnemy(e,5)
-    }else if(this.effects[5]){
-      if(++this.effects[5].count>=2)this.effects[5]=null
     }else return false;
     a.shield=.48;a.burst(a.player.x,a.player.y-36,25,['#fff2ae','#ffbd55','#ffffff'],345);
     kickCamera(a,3.4,.12,a.player.face,false);
     sfx.play('strike');return true
   }
   bladeDraw(a){
-    for(let i=0;i<this.effects.length;i++){
-      const fx=this.effects[i];if(!fx)continue;
-      const u=fx.age,k=u/fx.duration,p=a.player;
-      const c=skillTone[i],hold=[2,5,6].includes(i);
-      pen.save();pen.lineJoin='round';
-      pen.translate(hold||i===7&&u<.5?p.x:fx.x,hold||i===7&&u<.5?p.y-36:fx.y);
-      pen.globalAlpha=Math.min(1,4*(1-k));
-      if(hold){
-        const r=i===5?59:i===2?48:42;
-        halo(0,0,76,c+'6f');oval(0,0,r,r,null,c,2.5);
-        for(let j=0;j<4;j++){
-          pen.save();pen.rotate(u*3+j*TAU/4);pen.translate(r,0);
-          path('M-6 0 L0 -17 L7 0 L0 17Z',c,ice,1);
-          pen.restore()
-        }
-      }else if(i===0||i===8){
-        const r=(i===0?241:330)*(.5+.5*Math.min(1,k*2));
-        pen.rotate(4*k);pen.scale(r/100,r/100);
-        for(let s=0;s<3;s++){
-          pen.rotate(TAU/3);
-          path('M0 -100 Q100 -100 100 0 L91 -11 L88 28 Q93 -75 0 -100Z',c+'d9',ice,1.6);
-          glint(75,-58,3,ice)
-        }
-      }else if(i===1){
-        pen.scale(fx.face,1);
-        for(let j=0;j<7;j++){
-          pen.save();pen.translate(j*60,0);pen.scale(1,.42+.58*Math.sin(.43*j));
-          path('M-32 0 L-5 -122 L8 -103 L51 -245 L19 0Z',grad(-245,0,ice,c,'#234168'),ink,2.6);
-          pen.restore()
-        }
-      }else if(i===4){
-        pen.scale(fx.face,1);path('M-59 25 Q146 -97 -33 -369 Q211 -96 -9 32Z',c+'c5',ice,4);
-      }else if(i===7&&u<.5){
-        glint(17*fx.face,11,2+10*k,gold);oval(0,0,60-90*u,60-90*u,null,ice,2)
-      }else{
-        const w=i===3?Math.hypot(fx.toY-fx.y,fx.toX-fx.x):i===9?299:468;
-        if(i===3)pen.rotate(Math.atan2(fx.toY-fx.y,fx.toX-fx.x));
-        else if(i===9){pen.rotate(.6+fx.count*2.08);pen.translate(-150,0)}
-        else pen.scale(fx.face,1);
-        pen.scale(w/360,1);
-        path('M-17 6 L100 -14 L375 -9 L141 9 L190 1Z',c,ice,2.7);
-        path('M0 0 L304 11 L133 5Z',ice);glint(274,-9,8,ice)
-      }
+    this.effects.forEach((fx,i)=>{if(fx)bladeSpell(a,i,fx)});
+    if(a.time<this.riposteUntil){
+      pen.save();pen.translate(a.player.x,a.player.y-39);pen.rotate(a.time*4);
+      for(let j=0;j<3;j++){pen.rotate(TAU/3);glint(46,0,2.7,'#ffdf89')}
       pen.restore()
     }
   }
-
   counter(a,hit){
     if(!this.effects[3]||this.returned)return;
     const target=a.enemies.find(e=>e.id===(hit.caster??hit.id))||a.boss||this.targets(a,hit.x,hit.y)[0];
     if(!target)return;
     this.returned=true;this.effects[3]=null;
+    this.cd[2]=Math.max(0,this.cd[2]-5);
     this.stars.push({x:hit.x,y:hit.y,ux:0,uy:-1,age:0,target,trail:[],phase:0,echo:true});
   }
   update(a,dt,cast){
-    for(let i=0;i<arts.length;i++){
+    for(let i=0;i<this.book.length;i++){
       this.cd[i]=this.cd[i]<=dt+1e-8 ? 0 : this.cd[i]-dt;
       const fx=this.effects[i];
       if(fx && (fx.age+=dt)>=fx.duration)this.effects[i]=null;
     }
     if(a.life<=0)return;
     if(this.cd[cast]===0)this.cast(a,cast);
-    if(this.role){this.bladeTime(a);return}
+    if(this.role)return;
     for(let i=this.stars.length-1;i>=0;i--){
       if(a.rising)break; // Transformation clears all remaining stars mid-hit.
       const s=this.stars[i];
@@ -250,7 +183,7 @@ class Powers {
       const e=s.target,dx=e.x-s.x,dy=e.y-s.y,d=Math.hypot(dx,dy);
       if(d<=(e.boss?44:25)+Math.max(0,dt*1200-10)){
         this.stars.splice(i,1);
-        a.hurtEnemy(e,s.echo?8:2);
+        a.hurtEnemy(e,s.echo?8:e.frozen>0?3:2);
         continue;
       }
       // Fan out first, then bend smoothly towards the moving target.
@@ -274,7 +207,7 @@ class Powers {
     if(i===0){
       const enemies=this.targets(a,x,y);
       if(!enemies.length)return;
-      const count=5;
+      const count=this.effects[4]?7:5;
       for(let j=0;j<count;j++){
         const ang=(j-(count-1)/2)*.57,ux=Math.sin(ang),uy=(y<130?1:-1)*Math.cos(ang);
         this.stars.push({x:x+35*ux,y:y+43*uy,ux,uy,age:0,
@@ -297,53 +230,14 @@ class Powers {
       if(!(gain>0))return;
       a.life+=gain;a.shield=Math.max(a.shield,1.5);
     }else if(i===3)this.returned=false;
-    else if(i===4){
-      const p=a.player;p.vy=-965;p.grounded=false;p.canDouble=true;p.airDashUsed=false;
-      p.dash=p.cooldown=0;p.canDash=true;p.heldTime=0;a.shield=Math.max(.24,a.shield);
-      a.doubleAt=a.time;a.doubleX=x;a.doubleY=y+39;
-    }else if(i===5)a.shield=Math.max(a.shield,3);
-    else if(i===6)a.cool=0;
-    else if(i===7){
-      const p=a.player,end=clamp(x+p.face*356,p.minX,p.maxX);
-      p.x=end;p.dash=0;a.shield=Math.max(a.shield,.36);
-      for(const e of a.enemies.slice()){
-        if(e.x>Math.min(x,end)-60&&e.x<Math.max(x,end)+60&&Math.abs(e.y-y)<(e.boss?147:104))a.hurtEnemy(e,9)
-      }
-    }else if(i===8){
-      a.shots.length=0;a.motifs.length=0;
-      for(let j=0;j<this.cd.length;j++)if(j!==8)this.cd[j]=Math.max(0,this.cd[j]-5)
-    }
+    else if(i===4)a.cool=0;
     this.cd[i]=this.max[i];
-    this.effects[i]={x,y,gain,age:0,end:a.player.x,duration:[.36,.8,1.5,1.6,.54,3,4,.32,.55,8][i]};
-    if(typeof sfx!=='undefined')sfx.play(['starfall','frost','renew','frost','double','renew','starfall','dash','frost','renew'][i]);
+    this.effects[i]={x,y,gain,age:0,duration:[.36,.8,1.5,1.6,4][i]};
+    if(typeof sfx!=='undefined')sfx.play(['starfall','frost','renew','frost','double'][i]);
   }
   draw(a){
     if(this.role){this.bladeDraw(a);return}
-    for(let i=3;i<arts.length;i++){
-      const e=this.effects[i];if(!e)continue;
-      const k=e.age/e.duration,c=skillTone[i],p=a.player;
-      pen.save();pen.globalAlpha*=Math.min(1,5*(1-k));
-      if(i===7){
-        pen.translate(e.x,e.y);pen.scale(e.end>=e.x?1:-1,1);
-        const w=Math.abs(e.end-e.x);
-        pen.scale(w/340,1-k*.92);
-        path('M0 21 Q181 -41 365 -5 Q232 3 141 23 L170 10Z','#a6ffdfc4',ice,1.5);
-        path('M25 16 Q243 -25 357 -6 L134 5Z',ice);
-      }else if(i===8||i===4){
-        pen.translate(e.x,e.y);pen.globalAlpha*=1-k;
-        if(i===8){oval(0,0,70+855*k,70+855*k,null,c,9);oval(0,0,59+844*k,59+844*k,null,ice,3)}
-        else for(let j=-2;j<=2;j++){pen.save();pen.translate(j*20,-165*k+Math.abs(j)*25);rune(4,c);pen.restore()}
-      }else{
-        pen.translate(p.x,p.y-35);pen.rotate(e.age*2);
-        const r=i===5?59:i===3?52:46;
-        oval(0,0,r,r,i===5?'#5beee82b':null,c+'ba',i===3?3:1.4);
-        for(let j=0;j<(i===6?2:4);j++){
-          pen.rotate(TAU/(i===6?2:4));glint(r,0,i===6?4:2.5,c);
-          if(i===9)path('M-9 -46 L0 -59 L9 -46Z',c)
-        }
-      }
-      pen.restore();
-    }
+    for(const i of [3,4])if(this.effects[i])rangedWard(a,i,this.effects[i]);
     const [launch,frost,heal]=this.effects;
     if(!launch&&!frost&&!heal&&!this.stars.length)return;
     pen.save();pen.lineJoin=pen.lineCap='round';
@@ -357,7 +251,8 @@ class Powers {
     if(launch){
       const k=launch.age/launch.duration;
       pen.save();pen.translate(launch.x,launch.y);pen.globalAlpha*=1-k;
-      oval(0,0,36+k*54,19+k*24,null,'#ffe7a6',2.4);
+      if(skins[skin].id===5){pen.rotate(k*3);shuriken(0,2+1.5*k)}
+      else oval(0,0,36+k*54,19+k*24,null,'#ffe7a6',2.4);
       for(let i=0;i<10;i++){
         pen.rotate(TAU/10);
         glint(0,50+55*k,1.3+(i%2),'#fff8be');
@@ -397,11 +292,11 @@ class Powers {
     pen.restore();
   }
   drawStar(s){
-    const list=s.trail;
+    const list=s.trail,ninja=skins[skin].id===5;
     pen.save();
     if(list.length>1){
       const start=list[0],g=pen.createLinearGradient(start.x,start.y,s.x,s.y);
-      g.addColorStop(0,'#ffac4500');g.addColorStop(.62,'#ff914ec7');g.addColorStop(1,'#fff58a');
+      g.addColorStop(0,ninja?'#765be700':'#ffac4500');g.addColorStop(.62,ninja?'#be66f0c7':'#ff914ec7');g.addColorStop(1,ninja?'#fbdaff':'#fff58a');
       pen.beginPath();pen.moveTo(start.x,start.y);
       for(let i=1;i<list.length;i++)pen.lineTo(list[i].x,list[i].y);
       pen.lineTo(s.x,s.y);pen.strokeStyle=g;pen.lineWidth=8;pen.stroke();
@@ -415,10 +310,11 @@ class Powers {
       glint(0,0,6,'#f4edff');
     }else halo(0,0,32,'#ffae27dc');
     pen.rotate(s.phase+s.age*5);
-    Powers.star(13+1.5*Math.sin(17*s.age+s.phase));
+    if(ninja)shuriken(s.age*19,.9);else Powers.star(13+1.5*Math.sin(17*s.age+s.phase));
     pen.restore();
   }
   drawFrost(fx){
+    if(skins[skin].id===5){ninjaFrost(fx);return}
     const t=fx.age,k=t/fx.duration;
     const r=350-300*(1-Math.min(1,t/.3))**3;
     pen.save();pen.translate(fx.x,fx.y);pen.rotate(.26*k);
@@ -465,6 +361,7 @@ class Powers {
     const k=fx.age/fx.duration;
     pen.save();
     pen.globalAlpha*=Math.min(1,(1-k)*4);
+    if(skins[skin].id===5){ninjaHeal(k);pen.restore();return}
     oval(0,34,45+6*Math.sin(k*9),8,null,'#adffd5',2.2);
     oval(0,34,35,5,'#59f9a945','#abff88',.9);
     for(let i=0;i<2;i++){

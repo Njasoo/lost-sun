@@ -11,7 +11,7 @@ function beginFinish(a){
     markDuel(lv,null);firstClear=!times[lv];
     times[lv]=Math.min(times[lv]||Infinity,a.time);
     saveLocal('time'+lv,times[lv]);
-    if(firstClear)newArt(arts.indexOf(rewards[lv]));
+    if(firstClear&&rewards[lv])newArt(arts.indexOf(rewards[lv]));
   }
   sfx.play('record')
 }
