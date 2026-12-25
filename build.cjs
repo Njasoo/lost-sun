@@ -11,8 +11,8 @@ const read = name => fs.readFileSync(name, 'utf8');
 // and the DOM controls exist before boot starts.
 const modules = [
   'motion', 'sound', 'mistart', 'inkwork', 'spells', 'attire', 'magic', 'threat-art', 'powers',
-  'guardians', 'elders', 'dragon-ink', 'solar', 'arms', 'battle', 'land',
-  'field', 'signatures', 'world', 'ui', 'costume', 'chapterui', 'status', 'guide', 'bag',
+  'guardians', 'elders', 'dragon-ink', 'solar', 'arms', 'ground', 'battle', 'land',
+  'field', 'signatures', 'rites', 'rite-art', 'ground-art', 'world', 'ui', 'costume', 'chapterui', 'status', 'guide', 'bag',
   'pixi-world', 'impact', 'display', 'patrol', 'locals', 'relay', 'clearing', 'game'
 ];
 const game = modules.map(name => read('src/' + name + '.js')).join('\n\n');

@@ -6,7 +6,7 @@ let relayBest=clamp(Math.floor(+readLocal('relayBest',0))||0,0,rounds.length);
 function relayStart(){
   if(!ready)return;
   syncRole();
-  arena=new Arena(0,progress(),role,{time:0,kills:0});
+  arena=new Arena(0,progress(),role,{time:0,kills:0,relay:true});
   arena.forge=forge;arena.trait=equipped[role];
   arena.chain={index:0,done:0,start:0,rest:0};
   record=firstClear=false;last=performance.now();accumulator=0;
@@ -20,6 +20,7 @@ function roundClear(a){
   c.rest=1.05;
   a.won=false;a.field=null;a.shots.length=a.motifs.length=a.friendly.length=0;
   a.powers.stars.length=0;
+  if(!a.role)a.powers.effects[2]=null;
   jumpEdges.length=skills.length=0;downEdge=dashEdge=attackEdge=false;
   a.jBuffer=0;tapDir=0;
 }
@@ -33,8 +34,8 @@ function nextDuel(a){
     const partner=a.addEnemy('boss');
     [a.boss,partner].forEach((e,j)=>{
       e.variant=seq[j];e.lane=j;
-      e.hp=e.maxHp=Math.ceil(BOSS_HP[e.variant]*.61);
-      e.x=a.cam+(j?968:312);e.y=405;
+      e.hp=e.maxHp=Math.ceil(RELAY_HP[e.variant]*.55);
+      e.x=a.cam+(j?968:312);e.y=floorHeight(e.variant)||405;
       e.until=j?2.25:.95;
     });
   }
@@ -47,7 +48,7 @@ function pairMove(a,e,dt){
   e.windup=Math.max(0,e.windup-dt);
   if(!e.windup){
     e.x=a.cam+640+side*(306+94*Math.sin(e.age*1.3+e.variant));
-    e.y=417+74*Math.sin(e.age*1.95+e.lane*2);
+    e.y=floorHeight(e.variant)||417+74*Math.sin(e.age*1.95+e.lane*2);
     e.face=p.x>e.x?1:-1;
   }
   if(e.until<=0){

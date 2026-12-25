@@ -804,6 +804,22 @@ const drawElder=(()=>{
     }
     pen.restore();
   }
+  drawElder.plate=(t,blue)=>{
+    prepare(5);
+    const light=blue?'#95efff':'#ffca67';
+    joint(0,-4,0,.63,.63,()=>stamp('armor'));
+    if(blue){
+      path('M-45 -18L-69 -38L-62 -11L-70 6L-46 4L-17 17L6 37L34 3L14 -10Z',grad(-38,36,'#e9ffff','#599acb','#122849'),'#08132b',2);
+      penline('M-63 -25L-44 -6L-23 3L6 26L22 7',light,2);
+      path('M-14 -21L-19 -53L-34 -92L-1 -70L12 -89L38 -66L25 -26L11 -12Z',grad(-89,-12,'#96c5ef','#132845','#091623'),'#12284c',2.4);
+      path('M-22 -78L0 -58L34 -65L14 -44L-5 -39L-4 -26Z',grad(-75,-34,ice,'#80efff','#3271df'),'#07111c',2);
+      penline('M3 -31L25 -48M9 -25L19 -32',light,2)
+    }else{
+      joint(5,-21,-.04,.67,.67,()=>stamp('helm'));
+      penline('M-5 -40L5 -36L19 -42',light,2.3)
+    }
+    glowEye(5,12,18+3*sin(6*t),light)
+  };
   drawElder.prepare=prepare;
   return drawElder;
 })();

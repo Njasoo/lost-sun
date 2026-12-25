@@ -115,12 +115,14 @@ function changeState(next) {
  keys.clear();jumpEdges.length=skills.length=0;lastDir=tapDir=0;downEdge=dashEdge=attackEdge=false;
  hover=down='';updateButtons();syncScore();
 }
-function practice(level=arena?.practice?arena.level:2,preview=false){
+function practice(level=arena?.practice?arena.level:2,preview=false,claws=level===2&&(arena?.practice?arena.claws:true)){
  if(!ready)return;
  syncRole();
  arena=new Arena(level,progress(),role,{time:0,kills:0});
  arena.forge=forge;arena.trait=equipped[role];arena.practice=true;
- if(level===2)arena.hurtEnemy(arena.boss,Math.ceil(arena.boss.maxHp/2));
+ arena.claws=claws;
+ arena.twins=level===5&&new URLSearchParams(location.search).get('phase')==='2';
+ if(claws||arena.twins)arena.hurtEnemy(arena.boss,Math.ceil(arena.boss.maxHp/2));
  record=firstClear=false;last=performance.now();accumulator=0;
  changeState(preview?'pause':'play');if(!preview)sfx.play('start');
 }
@@ -195,9 +197,9 @@ button('alt','重新開始',652,514,210,62,()=>{
    relayStart();return
  }
  if(arena.practice){
-   const level=arena.level,preview=practiceIntro();
+   const level=arena.level,preview=practiceIntro(),claws=arena.claws;
    if(state!=='pause'||preview){home();setRole(1-role)}
-   practice(level,preview)
+   practice(level,preview,claws)
    return
  }
  if(state==='over'&&arena.boss)start(arena.level,true);
@@ -207,7 +209,7 @@ button('alt','重新開始',652,514,210,62,()=>{
 addWardrobe();addBag();
 const pads=combatPads.map(({code,x,y,w,h})=>{
  const el=document.createElement('button');el.hidden=true;el.tabIndex=-1;
- el.setAttribute('aria-label',({Plunge:'空中下劈',KeyA:'向左',KeyD:'向右',KeyJ:'星芒',KeyK:'跳躍',KeyL:'衝刺',KeyU:'星雨',KeyI:'霜環',KeyO:'回春'})[code]);
+ el.setAttribute('aria-label',({Plunge:'空中下劈',KeyA:'向左',KeyD:'向右',KeyJ:'星芒',KeyK:'跳躍',KeyL:'衝刺',KeyU:'星雨',KeyI:'霜環',KeyO:'換位'})[code]);
  Object.assign(el.style,{left:x/12.8+'%',top:y/7.2+'%',width:w/12.8+'%',height:h/7.2+'%'});
  el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);input(code)});
  function release(){keys.delete(code)}
@@ -381,7 +383,7 @@ async function boot(){
  ready=true;updateButtons();document.getElementById('load').hidden=true;
  // Practice deep links never set a checkpoint, unlock a stage or write a time.
  const level=Number(new URLSearchParams(location.search).get('boss'))-1;
- if([1,3,5].includes(level))practice(level,true);
+ if(Number.isInteger(level)&&level>=0&&level<chapters.length)practice(level,true,false);
  frame(performance.now())
 }
 Promise.all([...new Set(landImages),chart].map(img=>img.decode())).then(boot).catch((error)=>{

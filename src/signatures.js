@@ -7,7 +7,7 @@ function startSignature(a,e,n){
     e.signature={type,t:0,x0:e.x,y0:e.y,hard,...props};
     e.closeHits=0;e.windup=0;
     e.until=0;
-    sfx.play(type==='echo'?'petals':type==='rush'?'frost':'strike')
+    sfx.play(type==='echo'?'petals':type==='rush'?'frost':type==='kiln'?'breath':type==='grove'?'roots':'strike')
   };
   if(l===1&&n%4===0){
     // Sample both jump and dash at 30 Hz. This trail is bounded by one chase.
@@ -19,7 +19,7 @@ function startSignature(a,e,n){
       lane:p.y<506?390:552,aim:hard?.88:1.08,warn:hard?.62:.76,span:hard?.57:.70});
   }else if(l===5&&n%3===0){
     init('guard',{dir:p.x<e.x?-1:1,lock:.52,slam:hard?2.62:3.1,wind:.71,blocks:0,flash:-1});
-  }else return false;
+  }else return openRite(a,e,n,init);
   return true
 }
 function cancelSignature(e){
@@ -50,12 +50,14 @@ function wolfPass(m){
 }
 function tickSignature(a,e,dt){
   const m=e.signature,p=a.player,t=m.t+=dt;
+  if(m.type==='tandem')return twinStep(a,e,m);
+  if(m.world)return tickRite(a,e,m,dt);
   const ease=(u)=>1-(1-clamp(u,0,1))**3;
   const arrive=(x,y,z)=>{
     e.x=m.x0+(x-m.x0)*z;e.y=m.y0+(y-m.y0)*z
   };
   if(m.type==='stagger'){
-    e.y=m.y0+(484-m.y0)*ease(t/.34);
+    e.y=m.y0+(floorHeight(e.variant)-m.y0)*ease(t/.34);
     if(t>=m.span)endSignature(e,.38);
     return
   }
@@ -78,15 +80,15 @@ function tickSignature(a,e,dt){
         // The horizontal run-up ends before the lane is committed.
         const k=ease(t/.62);
         e.x=m.x0+(a.cam+640-d*540-m.x0)*k;
-        e.y+=clamp(y-e.y,-dt*1010,dt*1010)
+        e.y=552
       }else{
         if(!m.turn){m.turn=true;sfx.play('warn')}
         e.x=a.cam+640-d*540;
-        e.y+=clamp(y-e.y,-dt*1010,dt*1010)
+        e.y=552
       }
     }else{
       if(m.pass!==pass){m.pass=pass;m.spent=false;sfx.play('dash')}
-      e.x=a.cam+640+d*1080*(u-.5);e.y=y;e.windup=0;
+      e.x=a.cam+640+d*1080*(u-.5);e.y=552-(552-y)*clamp(Math.min(u,1-u)*7,0,1);e.windup=0;
       if(!pass&&y===m.iceY&&(e.x-m.iceX)*d>=-86){
         e.x=m.iceX-d*86;
         a.burst(m.iceX,y,29,['#81eaff','#e2fcff','#519cff'],389,476);
@@ -97,7 +99,7 @@ function tickSignature(a,e,dt){
   }
   // The sentinel takes a stance, chooses a side once and commits. Repeated
   // hits bring the shield bash forward but never skip its red wind-up.
-  arrive(a.cam+640,473,ease(t/m.lock));
+  arrive(a.cam+640,floorHeight(5),ease(t/m.lock));
   if(t<m.lock)m.dir=p.x<e.x?-1:1;
   e.face=m.dir;
   if(t>=m.lock&&!m.braced){m.braced=true;sfx.play('frost')}
@@ -111,6 +113,8 @@ function tickSignature(a,e,dt){
 // the last frame of a wind-up prevents the corresponding attack from landing.
 function signatureContact(a,e,dashing){
   const m=e.signature,p=a.player;
+  if(m.type==='tandem'){if(!(e.frozen>0))twinContact(a,dashing);return}
+  if(m.world)return riteContact(a,e,m,dashing);
   if(m.spent||m.type==='stagger')return;
   let x=e.x,y=e.y,hit=false,heavy=false;
   if(m.type==='echo'){
@@ -148,6 +152,7 @@ function signatureContact(a,e,dashing){
 // shot already in flight on the shield side into a hit on the back.
 function shieldDamage(a,e,amount,sourceX,plunge){
   const m=e.signature;
+  if(m.type==='kiln')heatStrike(m);
   if(m.type!=='guard'||!m.braced||m.struck)return amount;
   if(plunge||(sourceX-e.x)*m.dir< -12){
     staggerSignature(a,e,1.31,'#ffd67d');
@@ -165,6 +170,8 @@ function shieldDamage(a,e,amount,sourceX,plunge){
 // onto a persistent frame buffer.
 function drawSignature(a,e){
   const m=e.signature,t=m.t;
+  if(m.type==='tandem')return drawTwinSignals(a,m);
+  if(m.world)return;
   pen.save();pen.lineCap=pen.lineJoin='round';
   if(m.type==='echo')drawEcho(e,m);
   else if(m.type==='rush')drawIcePass(a,e,m);
@@ -338,7 +345,7 @@ function shieldFace(){
 function drawAegis(a,e,m){
   const t=m.t,d=m.dir,live=t-m.slam,side=d<0?a.cam:e.x;
   if(m.warned&&!m.struck)warningArea(side,443,640,177,clamp(1+live/m.wind,0,1));
-  pen.save();pen.translate(e.x,e.y);pen.scale(d,1);
+  pen.save();pen.translate(e.x,473);pen.scale(d,1);
   if(m.struck){
     pen.save();pen.globalAlpha=clamp((.39-live)/.16,0,1);
     box(0,-30,640,177,grad(-30,147,'#ffb02342','#ffc75b91','#fff6b6d9'));

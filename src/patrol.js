@@ -20,7 +20,7 @@ function sendMotif(a,e,which,wait=0){
 // Three consecutive close hits provoke a counter. Its centre follows the
 // wind-up, then locks in place to let the player step or dash out.
 function counterClose(a,e){
-  if(a.pair||e.frozen>0||a.rising||a.time<(e.replyAt||0))return;
+  if(a.pair||a.field||e.frozen>0||a.rising||a.time<(e.replyAt||0))return;
   if(Math.hypot(e.x-a.player.x,e.y-a.player.y+34)>205)return;
   e.closeHits=(a.time-e.closeTime<1.12?e.closeHits:0)+1;
   e.closeTime=a.time;
@@ -120,7 +120,7 @@ function advanceMotifs(a,dashing){
     }
     const f=h.frame=h.lunge?{x:owner.x+h.dir*31,y:owner.y,w:43,h:24,shape:h.form,end:!owner.lunge}:motifFrame(h,age);
     if(f.end||age>3.7||f.x<a.cam-115||f.x>a.cam+1395){a.motifs.splice(j,1);continue}
-    if(!h.spent&&(age>=.19||h.form==='reply')&&motifHits(f,a.player)){
+    if(!h.spent&&(age>=(a.role&&h.boss?.275:.19)||h.form==='reply')&&motifHits(f,a.player)){
       h.spent=true;
       a.impact({x:f.x,y:f.y,bossShot:h.boss,heavy:h.form==='reply',caster:h.id},dashing);
       if(!a.life)return

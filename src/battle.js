@@ -11,7 +11,10 @@ const ROOM_ROSTERS=Array.from({length:9},(_,l)=>[
   Array.from({length:5+Math.floor(l/3)},(_,i)=>i%2?'acolyte':'scout'),
   Array.from({length:6+Math.floor(l/3)},(_,i)=>(i+l)%3===1?'scout':'acolyte')
 ]);
-const BOSS_HP=[51,66,91,77,85,91,97,105,118];
+// The relay carries health across all twelve fights. Its shorter rounds
+// have their own tuning, independent of the campaign and practice duels.
+const BOSS_HP=[78,104,144,128,144,158,174,192,220];
+const RELAY_HP=[62,82,115,96,108,118,124,138,154];
 // Time relative to impact. Values are shared with drawing and collision.
 function specialMove(f,t,cam){
   const x=f.spots[0],u=clamp(t/f.hold,0,1);
@@ -37,6 +40,7 @@ function specialMove(f,t,cam){
 class Arena {
   constructor(level=-1,clears=0,role=0,checkpoint=null) {
     this.level=Number.isInteger(level)&&level>=0&&level<ROOM_ROSTERS.length?level:-1;
+    this.relayRun=!!checkpoint?.relay;
     this.role=role;this.clears=clears;this.forge=0;this.strikes=0;
     this.rank=Math.min(2,Math.max(0,this.level));
     this.zone=0;this.cam=0;this.cleared=false;this.won=false;
@@ -44,6 +48,7 @@ class Arena {
     this.shots=[];this.motifs=[];this.enemies=[];this.friendly=[];this.rings=[];
     this.boss=null;this.field=null;this.queue=[];this.foeID=0;this.arrival=.78;this.kills=0;
     this.life=this.maxLife=(this.level<0?3:6)+(role?1:0);this.shield=0;this.time=0;this.wave=1;
+    this.drainHits=0;this.drainReady=0;
     this.mobBeat=0;this.next=.18;this.index=0;this.past=[];this.lastImpact=-1;
     this.trait=null;this.cool=0;this.jBuffer=0;this.downBuffer=false;this.castAt=-2;
     this.walk=0;this.lastStep=0;this.cue='';this.cueAge=0;
@@ -69,6 +74,7 @@ class Arena {
     this.cueAge=0;this.castAt=-2;this.index=0;this.past=[];
     this.friendly.length=0;
     this.powers.stars.length=0;
+    if(!this.role)this.powers.effects[2]=null;
     this.next=Infinity;
     if(this.zone===2){
       this.arrival=this.next=Infinity;
@@ -95,7 +101,7 @@ class Arena {
   addEnemy(kind){
     const boss=kind==='boss',ground=kind==='beetle';
     const p=this.player,base=this.cam;
-    let x=base+914,y=282;
+    let x=base+914,y=(boss&&floorHeight(this.level))||282;
     if(ground){
       x=base+(p.x-base<640?1180:100);y=593;
     }else if(!boss){
@@ -108,7 +114,7 @@ class Arena {
         if(d>=235)break;
       }
     }
-    const hp=boss?BOSS_HP[this.level]:ground?5:kind==='bat'?3:4;
+    const hp=boss?(this.relayRun?RELAY_HP:BOSS_HP)[this.level]:ground?5:kind==='bat'?3:4;
     const e={kind,boss,variant:this.level,id:++this.foeID,x,y,baseX:x,baseY:y,age:0,
       hp,maxHp:hp,blink:0,windup:0,rush:0,phase:1,face:x>p.x?-1:1,fired:0,
       until:boss?1.04:ground?1.15:this.foeID===1?1.82:rand(1.28,1.64)};
@@ -282,16 +288,16 @@ class Arena {
       const follow=hard||n%3===0;
       const tail=(extra.stagger||0)*Math.max(0,spots.length-1);
       if(follow)sendMotif(this,e,nextLesson,e.windup+tail+.02);
-      e.until=e.windup+(follow?(hard?1.14:1.38):(n%2?.76:1.02));
+      e.until=e.windup+(follow?(hard?.92:1.12):(n%2?.52:.74));
       sfx.play('warn');
     };
     // Drop into reach after committing to a heavy attack.
-    e.windup=.43;e.until=hard?1.71:1.94;
+    e.windup=.43;e.until=hard?1.46:1.76;
     if(n%5===1&&!(this.level===2&&hard)){
       // A feint followed by the complementary strike in a fixed order.
       sendMotif(this,e,nextLesson);
       sendMotif(this,e,1-nextLesson,hard?.57:.84);
-      e.until=hard?1.83:2.16;return
+      e.until=hard?1.59:1.91;return
     }
     // One signature turn replaces an ordinary attack in each pattern.
     // All dangerous footprints are also used by the renderer.
@@ -366,7 +372,7 @@ class Arena {
       case 3:{
         // Wolf takes a running start from the opposite side, then crosses low.
         const dir=e.x<base+640?1:-1;
-        field(5,hard?.78:.94,hard?.62:.76,[],hard&&n%3===1?392:559,{dir});
+        field(5,hard?.78:.94,hard?.62:.76,[],hard&&n%3===1?392:552,{dir});
         break;
       }
       case 4:
@@ -470,7 +476,11 @@ class Arena {
     const p=this.player;
     for(let i=this.enemies.length-1;i>=0;i--){
       const e=this.enemies[i];
+      if(e.wingman){
+        e.age+=dt;e.blink=Math.max(0,e.blink-dt);e.frozen=this.boss.frozen;continue
+      }
       if(e.frozen>0){
+        if(e.signature?.world)tickSignature(this,e,dt);
         e.frozen=Math.max(0,e.frozen-dt);e.blink=Math.max(0,e.blink-dt);
         continue;
       }
@@ -512,33 +522,37 @@ class Arena {
         const i=this.level,t=e.age,f=this.field,elapsed=f?this.time-f.start:0;
         const low=e.until<.96&&e.fired>0;
         let x=640+Math.cos(t*(.7+i*.056))*309,y=low?455:313+Math.sin(t*1.6)*46,speed=265;
-        if(i===0){x=640+Math.cos(t*.6)*362;y=low?483:411+Math.sin(t*3)*53}
         if(i===1){x=640+Math.sin(t*1.25)*397;speed=480;y=low?439:257+Math.sin(t*2.45)*79}
         if(i===2&&e.phase===2){
           const u=t-e.phaseAt;
           x=640+154*Math.sin(u*1.17);y=low?452:393+Math.sin(u*2.3)*18;
         }
-        if(i===3){y=486;speed=510}
         if(i===4){x=640+Math.sin(t*.49)*410;y=low?475:343+Math.sin(t*2)*58}
         if(i===6){x=640+Math.cos(t*1.15)*245;y=low?433:237+Math.cos(t*1.7)*50}
         if(i===7){x=640+326*Math.sin(t*.9);y=334+119*Math.sin(t*1.8)}
         if(f?.kind===5&&elapsed<=f.warn+f.hold){
           const u=clamp((elapsed-f.warn)/f.hold,0,1);
-          x=640+f.dir*(u-.5)*1140;y=f.y;speed=2100;
+          x=640+f.dir*(u-.5)*1140;y=552-(552-f.y)*Math.min(1,u*6,(1-u)*6);speed=2100;
           e.face=f.dir;
         }else e.face=p.x>e.x?1:-1;
         // Centre the mechanism before it releases a contracting orbit or a rotating beam.
         if(f?.kind===18||f?.kind===19){x=f.spots[0]-this.cam;y=f.y;speed=880}
         const dive=f&&[11,12,13,14,17].includes(f.kind);
-        if(dive){
+        if(f?.kind===11){
+          const u=clamp((elapsed-f.warn+.82)/.82,0,1);
+          e.x=f.origin+(f.spots[0]-f.origin)*u;
+          e.y=526-4*u*(1-u)*305;
+          e.face=f.spots[0]<f.origin?-1:1
+        }else if(dive){
           const life=elapsed-f.warn,m=specialMove(f,life,this.cam);
           const retreat=life>f.hold;
           const rx=this.cam+clamp(m.x-this.cam,56,1224);
-          const ry=retreat?419:m.y;
+          const ry=f.kind===14?Math.min(552,m.y):retreat?419:m.y;
           e.x+=clamp(rx-e.x,-dt*1950,dt*1950);
           e.y+=clamp(ry-e.y,-dt*1530,dt*1530);
           if(f.dir)e.face=f.dir;
-        }else if(f?.kind!==4&&(!e.windup||f)){
+        }else if(floorHeight(i)&&f?.kind!==5)groundPace(this,e,dt);
+        else if(f?.kind!==4&&(!e.windup||f)){
           e.x+=clamp(this.cam+x-e.x,-speed*dt,speed*dt);
           e.y+=clamp(y-e.y,-dt*(i===3?990:245),dt*(i===3?990:245));
         }
@@ -580,6 +594,7 @@ class Arena {
     const hp=victim.hp,xx=victim.x,yy=victim.y;
     this.hurtEnemy(victim,2+(q.charged?2:0),q.x,true);
     if(victim.hp===hp)return;
+    this.bladeHit();
     q.spent=true;q.hitAt=this.time;
     // Only the unit we parried loses contact damage. Other hazards stay live.
     if(victim.rush>0)victim.passed=true;
@@ -588,6 +603,15 @@ class Arena {
     q.hitX=q.x+(xx-q.x)*k;q.hitY=Math.max(p.y+5,q.y+(yy-q.y)*k);
     this.burst(q.hitX,q.hitY,13,['#fffcd7','#afefff','#ffd473'],244,176);
     p.rebound();this.powers.afterBounce(this);
+  }
+  // A sweep counts once even if it hits several targets. No charge from
+  // spells, blocked attacks, or hits while healthy or on cooldown.
+  bladeHit(){
+    if(this.life>=this.maxLife||this.time<this.drainReady||++this.drainHits<5)return;
+    this.drainReady=this.time+8;this.drainHits=0;
+    this.life++;
+    this.burst(this.player.x,this.player.y-33,18,['#72ffe0','#acffb5','#ffffff'],196,105);
+    sfx.play('renew')
   }
   cut(){
     const p=this.player,x=p.x,y=p.y-36;
@@ -604,10 +628,14 @@ class Arena {
     this.slash={x,y,angle,at:this.time,combo,charged:this.charged};
     this.bladeDelay(combo===3?.67:.50);
     sfx.play('cast');
+    let connected=false;
     for(const {e,dx,dy} of targets){
-      if(combo===3||dx*Math.cos(angle)+dy*Math.sin(angle)>-16)
-        this.hurtEnemy(e,[0,2,2,3][combo]+(this.charged?2:0));
+      if(combo!==3&&dx*Math.cos(angle)+dy*Math.sin(angle)<=-16)continue;
+      const before=e.hp;
+      this.hurtEnemy(e,[0,2,2,3][combo]+(this.charged?2:0));
+      if(e.hp<before){connected=true;if(this.boss?.signature?.type==='tandem')break}
     }
+    if(connected)this.bladeHit();
   }
   shoot(down=false){
     const n=bonusMarks[this.forge];
@@ -620,26 +648,38 @@ class Arena {
       if(d<dist){dist=d;target=e}
     }
     const angle=target?Math.atan2(target.y-p.y+37,target.x-p.x):p.face===1?0:Math.PI;
-    this.friendly.push({x:p.x,y:p.y-37,angle,age:0,charged:this.charged,speed:this.trait==='swift'?1512.5:1210,target:target?.id});
+    this.friendly.push({x:p.x,y:p.y-37,angle,age:0,travel:0,limit:this.boss?BOSS_RANGE:Infinity,charged:this.charged,speed:this.trait==='swift'?1512.5:1210,target:target?.id});
     this.castAt=this.time;this.castX=p.x;this.castY=p.y-37;this.castAngle=angle;
     this.cool=this.powers.effects[4]?.18:.30;this.jBuffer=0;sfx.play('cast');
   }
   hurtEnemy(e,amount,sourceX=this.player.x,plunge=false){
+    const victim=e;
+    if(e.wingman){
+      if(!this.enemies.includes(e))return;
+      e=this.boss
+    }
     const i=this.enemies.indexOf(e);
     if(i<0||e.hp<=0||amount<=0||this.rising)return;
     if(e.signature){
       amount=shieldDamage(this,e,amount,sourceX,plunge);
       if(!amount)return
     }
-    onContact(this,e,amount);
-    e.hp=Math.max(0,e.hp-amount);e.blink=.15;
-    this.burst(e.x,e.y,8,['#fff5cb','#fff','#fff291'],197,150);
+    onContact(this,victim,amount);
+    e.hp=Math.max(0,e.hp-amount);victim.blink=.15;
+    if(e.signature?.type==='tandem'){
+      for(const g of this.enemies)g.hp=e.hp;
+      if(!e.hp){e.x=victim.x;e.y=victim.y}
+    }
+    this.burst(victim.x,victim.y,8,['#fff5cb','#fff','#fff291'],197,150);
     if(e.hp){
       if(e.boss&&!e.signature)counterClose(this,e);
       if(e.boss&&e.phase===1&&e.hp<=e.maxHp/2){
-        e.phase=2;e.until=Math.min(e.until,1);
+        e.phase=2;
+        if(!this.field&&!e.signature)e.until=Math.min(e.until,.9);
+        if(e.variant===5&&!this.pair)callTwin(this,e);
         if(e.variant===2){
           this.motifs.length=0;
+          cancelSignature(e);
           e.phaseAt=e.age;e.fired=0;e.until=1.68;e.frozen=e.windup=0;
           e.x=this.cam+640;e.y=392;this.field=null;this.shots.length=0;
           this.powers.stars.length=0;
@@ -674,8 +714,9 @@ class Arena {
         this.spawn();
       }
       this.updateEnemies(dt);
+      for(const e of this.enemies)if(e.boss)trackFeet(this,e,dt);
     }
-    this.powers.update(this,dt,this.rising&&cast!==2?-1:cast);
+    this.powers.update(this,dt,this.rising?-1:cast);
     this.cool=Math.max(0,this.cool-dt);
     this.jBuffer=attack ? .13:Math.max(0,this.jBuffer-dt);
     if(attack)this.downBuffer=down;
@@ -690,12 +731,18 @@ class Arena {
       if(this.rising){this.friendly.length=0;break}
       const b=this.friendly[i];b.age+=dt;
       const nearest=this.enemies.find(e=>e.id===b.target);
-      if(nearest)b.angle=Math.atan2(nearest.y-b.y,nearest.x-b.x);
-      b.x+=Math.cos(b.angle)*dt*b.speed;b.y+=Math.sin(b.angle)*dt*b.speed;
+      if(nearest&&(b.limit===Infinity||b.travel<330))b.angle=Math.atan2(nearest.y-b.y,nearest.x-b.x);
+      // Cap by distance, even for the faster projectile passive.
+      const distance=Math.min(dt*b.speed,b.limit-b.travel);
+      b.travel+=distance;
+      b.x+=Math.cos(b.angle)*distance;b.y+=Math.sin(b.angle)*distance;
       const e=this.enemies.find(e=>Math.hypot(b.x-e.x,b.y-e.y)<(e.boss?57:34));
       if(e){
         this.friendly.splice(i,1);
         this.hurtEnemy(e,b.charged?2:1,b.x);
+      }else if(b.travel>=b.limit){
+        this.burst(b.x,b.y,5,['#b6e5ff','#fff5aa'],137,140);
+        this.friendly.splice(i,1);
       }else if(b.age>1.5||b.x<this.cam-45||b.x>this.cam+1325||b.y<-30||b.y>640)
         this.friendly.splice(i,1);
     }
@@ -757,6 +804,7 @@ class Arena {
       if(f.age>=f.life)this.fx.splice(i,1);
     }
     if(this.exit)return;
+    this.dashFrame=wasDashing||action==='dash';
     if(this.cleared)this.advance(dt);
     this.encounters(dt,attack,cast,down);
     if(this.won)return;
@@ -796,7 +844,7 @@ class Arena {
         this.shots.splice(i,1);continue;
       }
       // Give a visible missile time to leave its source, even at contact range.
-      if(s.elapsed>=.17&&this.collide(s)){
+      if(s.elapsed>=(this.role&&s.bossShot?.275:.17)&&this.collide(s)){
         this.shots.splice(i,1);
         this.impact(s,dashing);
         if(!this.life)return;
@@ -805,7 +853,7 @@ class Arena {
   }
   impact(s,dashing){
     if(!dashing&&this.shield<=0&&this.powers.block(this,s))return;
-    if(!this.role&&this.powers.effects[3]){
+    if(!this.role&&this.powers.effects[3]&&!dashing&&this.shield<=0){
       this.powers.counter(this,s);
       this.shield=Math.max(this.shield,.55)
     }
@@ -813,6 +861,7 @@ class Arena {
       this.burst(s.x,s.y,9,['#acfffb','white','#21cdfc'],190);
       return;
     }
+    this.drainHits=0;
     this.life=Math.max(0,this.life-(s.heavy?3:s.bossShot?2:1));this.shield=(s.bossShot?1.14:1.55)+(this.trait==='guard'?.35:0);this.hurtDelay=this.shield;this.lastImpact=this.time;
     kickCamera(this,s.bossShot?5.5:2.6,s.bossShot?.18:.12,s.x<this.player.x?-1:1,false);
     this.burst(this.player.x,this.player.y-36,24,['#ff432b','#fff8b9','#ffbd25','#ff7747'],340,310);

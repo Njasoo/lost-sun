@@ -68,7 +68,9 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
     const a=arena;
     for(let k=0;k<15000&&!a.boss&&a.life;k++){
       if(a.cleared)keys.add('KeyD');else keys.delete('KeyD');keys.add('KeyJ');
-      if(a.life<=4&&!a.powers.cd[2])skills.push(2);
+      if(!a.cleared&&k%108===12){jumpEdges.push(0);keys.add('KeyK')}
+      if(!a.cleared&&k%108===68)keys.delete('KeyK');
+      if(!a.cleared&&a.powers.learned(0)&&!a.powers.cd[0]&&a.enemies.length)skills.push(0);
       step();
       if(a.shots.some(s=>!s.caster))throw Error('road projectile');
       if(k%120===0)render()
@@ -117,7 +119,7 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
        e.phase=phase;
        if(l===2&&phase===2){e.phaseAt=1;e.y=386;e.x=a.cam+640}
        for(let turn=0;turn<12;turn++){
-         e.fired=turn;a.shots.length=a.motifs.length=0;a.field=null;a.telegraph(e);
+         delete e.signature;e.fired=turn;a.shots.length=a.motifs.length=0;a.field=null;a.telegraph(e);
          const f=a.field;if(!f)continue;
          const mark=f.kind===10&&f.high?'ceiling':f.kind;
          if(seen.has(mark))continue;
@@ -234,18 +236,125 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
    usingGL=true;return brush.renderer.gl.getError()
  });
  assert.equal(signatures,0);
+ // Boundary cases for both kits. Use the real damage, skill & movement code.
+ const kits=await read(()=>{
+   const fight=(role,level=0)=>{
+     const a=new Arena(level,9,role,{time:0,kills:0});
+     a.boss.x=a.player.x+123;a.boss.y=535;a.boss.frozen=30;
+     return a
+   };
+   const check=(ok,label)=>{if(!ok)throw Error('kit '+label)};
+   for(const trait of [null,'swift']){
+     const a=fight(0),e=a.boss,p=a.player,s=a.powers;
+     a.trait=trait;e.x=p.x+750;a.life=2;
+     a.shoot();s.cast(a,0);s.cast(a,1);
+     check(!s.cd[0]&&!s.stars.length&&e.frozen===30,'far lock or ice');
+     for(let j=0;j<100;j++)a.step(STEP,0,false);
+     check(e.hp===e.maxHp&&!a.friendly.length,'unlimited range');
+     e.x=p.x+389;a.shoot();
+     for(let j=0;j<60;j++)a.step(STEP,0,false);
+     check(e.hp===e.maxHp-1,'mid range');
+     const x=p.x;
+     a.step(STEP,0,false,true,false,false,2);
+     check(s.effects[2]&&a.life===2&&!a.shield,'mark without healing');
+     for(let j=0;j<44;j++)a.step(STEP,1,false);
+     check(p.x>x+120,'mark motion');
+     a.step(STEP,0,false,true,false,false,2);
+     check(p.x===x&&!s.effects[2]&&s.cd[2]>11&&!a.shield&&a.life===2,'return');
+     s.cd[2]=0;s.cast(a,2);
+     for(let j=0;j<484;j++)s.update(a,STEP,-1);
+     check(!s.effects[2]&&s.cd[2]>7,'expiry');
+   }
+   const m=fight(1),enemy=m.boss;
+   m.life=4;
+   for(let j=0;j<4;j++)m.cut();
+   check(m.drainHits===4&&m.life===4,'four strikes');
+   m.impact(enemy,false);
+   check(!m.drainHits&&m.life===3,'hurt reset');
+   m.powers.cast(m,0);check(!m.drainHits,'spell excluded');
+   for(let j=0;j<10;j++)m.cut();
+   check(m.life===4&&m.drainReady===8&&!m.drainHits,'one heal per window');
+   m.shield=0;m.powers.cast(m,2);m.impact(enemy,false);
+   check(m.life===5&&m.powers.cd[2]===3&&m.shield>=.6,'reward on parry');
+   const down=fight(1);
+   down.life=3;down.player.grounded=false;down.player.y=435;down.boss.x=down.player.x;
+   down.downCut();down.traceDownCut();down.traceDownCut();
+   check(down.drainHits===1&&down.player.vy<0,'plunge credit once');
+   const shield=fight(1,5);shield.life=4;
+   shield.boss.signature={type:'guard',braced:true,dir:-1,blocks:0,t:1,slam:3,wind:.7};
+   shield.cut();check(!shield.drainHits,'shield cannot be farmed');
+   return true
+ });
+ assert(kits);
+ const rites=await read(()=>{
+   const check=(value,label)=>{if(!value)throw Error('Encounter '+label)};
+   const duel=(l,r=0)=>{
+     home();setRole(r);arena=new Arena(l,9,r,{time:0,kills:0});changeState('play');
+     const a=arena;a.boss.age=1;a.telegraph(a.boss);
+     return a
+   };
+   const stepFor=(a,ticks)=>{for(let j=0;j<ticks;j++){
+     a.step(STEP,0,false);if(j%47===5)render()
+   }};
+   for(const gpu of [false,true]){
+     usingGL=gpu;
+     const deer=duel(0);stepFor(deer,133);
+     const buds=deer.boss.signature.buds;
+     check(deer.boss.y===526&&buds.length===2&&buds[0].up&&buds[0].x===buds[1].x,'root placement');
+     const fire=duel(2),k=fire.boss.signature;
+     for(let j=0;j<3;j++){fire.hurtEnemy(fire.boss,1);stepFor(fire,22)}
+     check(k.heat===3&&heatHeight(k)===241,'heat');
+     stepFor(fire,138);check(!k.heat&&k.sealed,'cool before seal');
+     fire.hurtEnemy(fire.boss,1);check(!k.heat,'locked height');
+     const tide=duel(4),water=tide.boss.signature;stepFor(tide,158);
+     check(water.air<water.max,'diving');
+     tide.player.grounded=false;tide.player.y=320;
+     stepFor(tide,2);check(water.air===water.max,'surface');
+     const bells=duel(6);stepFor(bells,160);
+     check(bells.life===bells.maxLife-2&&bells.boss.signature.score[1][1]===1,'two heights');
+     const mirror=duel(7),x=mirror.player.x;stepFor(mirror,260);
+     check(mirror.player.x===2*mirror.cam+1280-x,'mirror flip');
+     const lock=duel(7);stepFor(lock,255);lock.step(STEP,1,false,true,true);stepFor(lock,6);
+     check(lock.player.x<lock.cam+640,'anchor with dash');
+     const sun=duel(8),m=sun.boss.signature;
+     m.t=1.1;check(eclipseStep(m).outside,'moving shadow');
+     m.t=m.travel+1.9;check(!eclipseStep(m).outside&&eclipseStep(m).live,'inversion');render();
+     for(const r of [0,1]){
+       const a=duel(5,r),e=a.boss;
+       a.hurtEnemy(e,e.maxHp/2);
+       const g=a.enemies.find(b=>b.wingman);
+       check(g&&g.hp===e.hp&&e.signature.type==='tandem'&&!a.field,'second guard');
+       a.hurtEnemy(g,4);
+       check(g.hp===e.hp&&e.hp===e.maxHp/2-4,'shared bar');
+       a.shield=15;
+       stepFor(a,181);check(e.attack==='thrust'&&e.attackAge>0,'lead');
+       stepFor(a,102);check(g.y<300&&e.y===501,'vault');
+       stepFor(a,244);check(g.attack==='cross'&&e.attack==='cross','crossing');
+       stepFor(a,283);check(g.attack==='thrust'&&g.attackAge>0,'exchange places');
+       a.hurtEnemy(g,g.hp);check(a.won&&a.kills===1&&!a.enemies.length,'one kill')
+     }
+   }
+   usingGL=true;return brush.renderer.gl.getError()
+ });
+ assert.equal(rites,0);
+ console.log('PASS ranged distance and return, blade drain and parry, six signature turns and twin guards');
  const url=p.url().split('?')[0];
- for(const level of [1,3,5]){
+ for(let level=0;level<9;level++){
    await p.goto(url+'?boss='+(level+1));await wait();
    assert.deepEqual(await read('[arena.level,practiceIntro(),state]'),[level,true,'pause']);
    if(level===1)await snap('duel');
    const prev=await read('role'),data=await read('JSON.stringify([times,duels])');
    await click('alt');assert.deepEqual(await read('[role,arena.level,state]'),[1-prev,level,'pause']);
    await click('resume');await read('for(let j=0;j<152;j++)step();render()');
-   assert.equal(await read('arena.boss.signature.type'),({1:'echo',3:'rush',5:'guard'})[level]);
+   assert.equal(await read('arena.boss.signature.type'),['grove','echo','kiln','rush','tide','guard','peal','mirror','eclipse'][level]);
    await key('r');assert.deepEqual(await read('[arena.level,state,arena.time]'),[level,'play',0]);
    await read('arena.hurtEnemy(arena.boss,1000);finish();for(let j=0;j<200;j++)step()');
    assert.deepEqual(await read('[state,JSON.stringify([times,duels])]'),['victory',data]);
+ }
+ await p.goto(url+'?boss=6&phase=2');await wait();
+ for(const op of ['alt','resume','restart']){
+   if(op==='restart')await key('r');else await click(op);
+   assert.deepEqual(await read('[arena.twins,arena.enemies.length,arena.boss.hp,arena.boss.signature.type]'),[true,2,79,'tandem'])
  }
  await read('home();practice();render()');
  assert.deepEqual(await read('[arena.level,arena.rising,arena.practice]'),[2,true,true]);

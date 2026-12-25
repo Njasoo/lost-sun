@@ -49,9 +49,10 @@ function encounterArt(a){
       if(bug)pen.translate(0,(620-e.y)*(1-k));
       pen.scale(k,k);
     }
-    if(boss && level<6 && e.phase>=2)phaseAura(col,t,charge);
+    if(boss && level<6 && e.phase>=2 && !floorHeight(level))phaseAura(col,t,charge);
     const blink=clamp((e.blink||0)/.15,0,1);
     if(e.lesson!=null)drawLocal(e,charge);
+    else if(boss&&floorHeight(level))drawGroundBoss(e,charge,blink);
     else if(boss&&level>=3){
       drawElder(level,0,0,e.face,e.age,charge,blink,e.phase);
     }else if(e.kind==='wisp'){
@@ -113,6 +114,7 @@ function encounterArt(a){
   }
   for(const b of a.friendly){
     pen.save();pen.translate(b.x,b.y);pen.rotate(b.angle);
+    if(b.travel>b.limit-98)pen.globalAlpha*=.28+.72*(b.limit-b.travel)/98;
     if(b.charged){halo(0,0,51,'#ffbd38e6');oval(0,0,19,19,null,'#ffe98e',2.5);glint(0,0,6,ice)}
     if(skins[skin].id===5){
       path('M-67 -5Q-23 -10 2 -6L-15 -2Z M-55 7L0 3L-26 8Z','#ae87ffb0');
@@ -156,6 +158,7 @@ function paintWorld(a){
   pen.save();pen.translate(-cam,0);
   const front=a.field&&a.field.kind>=11&&a.field.kind<=14;
   if(a.field&&!front)drawField(a);
+  if(a.boss?.signature?.world)drawRite(a,a.boss,a.boss.signature);
   if(a.ending)drawFinish(a);
   if(a.exit)drawGate(a);
   encounterArt(a);
@@ -203,6 +206,7 @@ function paintWorld(a){
     oval(f.x,f.y,r,r,f.color);
   }
   drawContact(a);
+  if(a.boss?.signature?.world)drawRiteFront(a,a.boss.signature);
   pen.restore();
   if(a.cleared&&!a.won)exitBeacon(t);
   pen.restore();
