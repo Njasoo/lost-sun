@@ -168,7 +168,9 @@ function goBack(){
  if(!arena||arena.level<0||arena.practice||arena.chain)home();else chapterPage(arena.level)
 }
 function audioToggle(){
- muted=!muted;sfx.setMuted(muted);saveLocal('mute',muted?1:0);sfx.play('click');syncScore();updateButtons()
+ muted=!muted;sfx.setMuted(muted);
+ if(!muted)sfx.unlock();
+ saveLocal('mute',muted?1:0);sfx.play('click');syncScore();updateButtons()
 }
 async function fullToggle(){
  try{

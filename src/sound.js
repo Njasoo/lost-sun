@@ -7,6 +7,8 @@ class SoundKit {
 
   // Call in a keyboard or pointer event. Audio is always optional.
   unlock() {
+    // Opening a device can block the first input even at zero gain.
+    if (this.muted) return;
     try {
       const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!Context) return;
@@ -137,4 +139,3 @@ class SoundKit {
     }
   }
 }
-

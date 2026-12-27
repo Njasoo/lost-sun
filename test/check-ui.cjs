@@ -71,6 +71,13 @@ async function desktop(browser){
  assert.equal(await read('belt[1]'),-1);
  await hit('art2');await hit('slot0');await hit('trait1');await hit('bagClose');
  assert.deepEqual(await read('[belt,equipped[role]]'),[[2,-1,-1],'step']);
+ // Muted gameplay must not open a device. Re-enabling sound must still
+ // unlock it synchronously during the pointer or keyboard gesture.
+ assert.deepEqual(await read('[muted,sfx.muted,!!sfx.ctx]'),[true,true,false]);
+ await hit('audio');
+ assert.deepEqual(await read('[muted,sfx.muted,!!sfx.ctx]'),[false,false,true]);
+ await key('m');
+ assert.deepEqual(await read('[muted,sfx.muted,readLocal("mute")]'),[true,true,'1']);
  await p.reload({timeout:90000});await p.waitForFunction('typeof ready!=="undefined"&&ready');
  assert.deepEqual(await read('[role,skin,belt,equipped[role]]'),[1,2,[2,-1,-1],'step']);
  await hit('guide');await expect('guide');
