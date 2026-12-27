@@ -34,11 +34,16 @@ const drawElder=(()=>{
     return lo+(hi-lo)*seed/4294967296;
   }
   const cache=new Map();
+  const finishPart={
+    wolf:glacierFace,mitre:oceanCrown,helm:()=>guardSigil(false),crestBlue:()=>guardSigil(true),
+    armor:imperialMail,bellFan:jadeReed,bellShell:resonator,dialFace:()=>almanac(true),
+    starArm:()=>almanac(false),sunMask:obsidianFace,crest:sunrise,sickle:emberCorona
+  };
   function bake(name,x,y,w,h,draw,grit=.81){
     if(current(cache.get(name)))return;
     seed=0x3e12ccd7;
     const c=layer(w*2,h*2,()=>{
-      pen.scale(2,2);pen.translate(-x,-y);pen.lineJoin=pen.lineCap='round';draw();
+      pen.scale(2,2);pen.translate(-x,-y);pen.lineJoin=pen.lineCap='round';draw();finishPart[name]?.();
     });
     c.at=[x,y,w,h];cache.set(name,c);
   }
@@ -895,4 +900,3 @@ const drawElder=(()=>{
   drawElder.prepare=prepare;
   return drawElder;
 })();
-

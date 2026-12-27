@@ -13,17 +13,23 @@ function coat(key,d,rect,angle,sweep,density,length,stops){
   printPart('pelt-'+key,()=>{
     path(d,grad(y,y+h,...stops),'#050e1c',1.6);
     drawElder.fur(d,x,y,w,h,density,angle,sweep,length);
+    if(key==='flank')engrave(d,()=>{
+      silverLocks(35,-53,-.07,10);silverLocks(-31,-29,-.12,9);silverLocks(-31,-10,-.2,6);
+      silverLocks(19,-18,-.23,5);
+      incise('M-91 -15L-60 -31L-66 -23L-46 -29L-49 -26L-29 -29M-42 -21L-17 -24L-25 -20L-9 -21','#e1faffb8',1.17)
+    });
   },x-3,y-3,w+6,h+6,2.5)
 }
-const frostPelt=['#7b9ebc','#385573','#1d344e','#0c182b','#030a16'];
+const frostPelt=['#e1f5ff','#92b0cb','#456982','#20344c','#061126'];
 const shadowPelt=['#263c57','#0f2039','#060d19','#010612'];
 function wolfCoat(){
   const flank='M-99 4Q-102 -30 -71 -37C-31 -44 -30 -32 6 -46L39 -76L39 -65L62 -81L91 -9L69 20L51 40L48 27L27 38L29 27L0 21Q-42 1 -71 36L-90 39L-87 29L-112 37L-104 20L-115 22Z';
   coat('flank',flank,[-117,-82,211,126],3.04,-.42,3450,19,frostPelt);
   printPart('wolf-ruff',()=>{
     const d='M-86 -27Q-63 -37 -21 -35L12 -50L2 -36L46 -53L26 -11L-13 14L-6 0L-33 4L-23 -5L-67 3L-57 -10L-89 -5L-77 -20Z';
-    path(d,grad(-48,13,'#7290a9','#344c68','#142338','#040f1b'));
+    path(d,grad(-48,13,'#bccfe6','#547a97','#1c364d','#061427'));
     drawElder.fur(d,-91,-54,140,70,1360,3.03,-.52,15);
+    engrave(d,()=>{silverLocks(-78,-29,-.21,5);silverLocks(-43,-30,-.18,5);silverLocks(-10,-33,-.3,7)});
     path('M-95 -24Q-77 -41 -29 -34L-53 -33M-37 -32L-15 -36L-26 -31M-77 -16L-59 -24L-66 -17',null,'#a9c6de95',.95)
   },-100,-62,151,84)
 }
@@ -67,6 +73,8 @@ function stagCoat(){
     }
     for(const [x,y] of [[-58,-24],[-50,-21],[-41,-21],[-34,-23],[-21,-22],[-8,-25]])rivet(x,y,1.65);
     path('M-79 -1Q-45 -2 -9 21L20 -28',null,'#e7b96b',1.45);
+    incise('M-69 -29Q-46 -30 -27 -26L-14 -29M-70 -3Q-53 -8 -38 1L-33 6L-23 8M-34 7L-25 1L-12 5','#50f3d2',.94);
+    for(let j=0;j<5;j++){pen.save();pen.translate(-64+10*j,-9+j*1.9);path('M-4 -3L0 -6L5 -3L0 2Z','#0a3650',gold,.79);glint(-.3,-2,1.02,'#c3ffe8');pen.restore()}
     gemInlay(-10,18,7,'#38e7cb');gemInlay(-58,3,4,'#49dbd3')
   },-107,-86,181,135,2.5)
 }
@@ -77,7 +85,9 @@ function stagTail(){
       path('M9 6Q-16 -27 -56 -12L-50 -10L-81 2Q-44 24 -19 15L-27 21Z',
         grad(-18,20,'#a7fff0','#18b7b0','#0b707c','#0c2d4d'),'#052337',2.1);
       path('M2 2Q-41 -1 -74 2L-38 4M-27 0L-38 -8M-37 1L-49 10',null,'#a7ffdf',1.35);
-      path('M-49 1L-62 5L-54 -1Z','#fff2b9');pen.restore()
+      path('M-49 1L-62 5L-54 -1Z','#fff2b9');
+      incise('M-26 -1L-42 -8L-39 -10L-55 -4M-33 2L-45 11L-41 6L-55 8M-59 0L-70 1','#a4faeb',.94);
+      path('M-31 0L-22 -5L-13 -1L-20 5Z','#197777','#ffd872',.9);glint(-22,-1,1.13,ice);pen.restore()
     }
   },-90,-76,110,126)
 }
@@ -87,6 +97,9 @@ function jadeLeg(upper){
     path('M-19 -11Q-15 -28 10 -14Q22 -7 11 20L5 40L-7 39Q-20 15 -19 -11Z',grad(-18,40,'#359f9d','#0d5f76','#082c47','#0c273d'),edge,2);
     path('M-21 -7Q-3 -21 14 -12L16 -4L9 19L4 16L-3 30L-12 17L-12 23Z',grad(-13,26,'#7ee5c7','#147c87','#093b56'),edge,1.6);
     path('M-17 -5L-6 10L-3 22L0 10L13 -7M-1 14V-7',null,'#ffe09a',1.2);
+    incise('M-18 -7Q-8 -16 10 -12L14 -7M-16 -2L-10 3L-12 -3L-6 5M3 2L10 -5L10 3L5 7M-7 11L-4 17L1 10','#9cfccd',1.03);
+    incise('M-13 14L-7 18L-4 30L5 19L7 11M-16 1L-10 9','#268e96',.94);
+    rivet(-11,-8,1.63);rivet(7,-8,1.63);
     gemInlay(-2,-3,5.2,'#92ffdd')
   },-25,-25,50,70,3);
   else printPart('jade-cannon',()=>{
@@ -166,6 +179,7 @@ function drawSentinel(e,charge,blink){
     }
     path('M-114 42L-89 54L-120 77L-75 68L-87 89Q-40 80 5 59',null,col,1.18);
     path('M-62 75L-24 39L-28 54L-12 44L-27 66L-26 58Z',col);
+    incise('M-103 48L-80 55L-91 60L-64 55L-75 60L-48 49L-66 65M-67 69L-75 78L-56 74L-63 79L-41 73','#fff1c184',.95);
     for(let j=0;j<4;j++)gemInlay(-44-j*14,36+j*7,4,trail,col);
     pen.restore()
   },-140,-16,152,120);pen.restore();

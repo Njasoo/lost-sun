@@ -123,8 +123,7 @@ function drawContact(a){
     for(let i=0;i<6;i++){
       pen.rotate(TAU/6);
       pen.save();pen.translate(5+29*k,0);pen.scale((i%3===2?1.3:.7)*decay,decay);
-      path('M-5 0 L5 -4 L44 0 L5 4Z',color);
-      path('M-2 0 L5 -2 L34 0 L5 2Z','#fffeeb');
+      printPart('contact'+color,()=>strikePetal(color),-8,-9,56,18,2);
       pen.restore();
     }
     if(look===3){

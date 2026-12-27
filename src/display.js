@@ -46,9 +46,35 @@ async function setupDisplay(){
     glAvailable=false;usingGL=false;announce('無法啟動 WebGL，已改用 Canvas 2D');
   }
 }
+function lightweightArt(){
+  const n=globalThis.navigator;
+  return n?.deviceMemory<=4||(!n?.deviceMemory&&n?.maxTouchPoints>0)
+}
+// Compile the playfield masks and first two puppets while the loading screen
+// is still visible. No live Arena, inputs, timers or combat RNG are involved.
+function primeStage(){
+  const level=Number(new URLSearchParams(location.search).get('boss'))-1;
+  const start=Number.isInteger(level)&&level>=0&&level<chapters.length?level:0;
+  const p={x:264,y:620,vx:0,vy:0,grounded:true};
+  const a={level:start,player:p,time:0,cam:0,role,kills:0,life:role?7:6,maxLife:role?7:6,powers:new Powers(progress(),role)};
+  layer(2,2,()=>battleHud(a));
+  const draw=()=>{
+    battleLand(a);
+    if(pen.gpu)pen.plane(2);
+    drawHero(264,620,1,3,'idle',0,false,0);
+    for(let j=0;j<2;j++)drawLocal({variant:start,lesson:j,face:1,age:0,id:j},0)
+  };
+  if(!usingGL){layer(2,2,draw);return}
+  try{
+    brush.begin({x:0,y:0,scale:1});pen=brush;
+    draw();brush.end()
+  }catch(error){
+    console.warn('WebGL warmup',error);fallback('已切換 Canvas 2D')
+  }finally{pen=ctx}
+}
 function sceneArt(){
  if(state==='map')paint(chart,0,18,1280,568);
- else if(!arena||state==='guide'||state==='bag'||state==='wardrobe'||state==='home')scenery(age);
+ else if(!arena||state==='guide'||state==='bag'||state==='wardrobe'||state==='home')paint(dusk,0,0,1280,720);
  else{
    battleLand(arena);
    if(pen.gpu)pen.plane(2);

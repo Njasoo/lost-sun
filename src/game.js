@@ -74,6 +74,12 @@ function moveDir(){
 function updateButtons(){
  const play=state==='play',pause=state==='pause',map=state==='map',win=state==='victory',over=state==='over';
  const boxOpen=state==='guide'||state==='wardrobe'||state==='bag';
+ // Only non-combat controls change position between menus.
+ const title=state==='home';
+ positionButton('guide',...(title?[337,593,132,60]:[976,20,120,58]));
+ positionButton('wardrobe',...(title?[199,593,132,60]:[848,20,120,58]));
+ positionButton('bag',...(play?[989,21,56,56]:title?[61,593,132,60]:[720,20,120,58]));
+ positionButton('audio',document.fullscreenEnabled?1133:1201,21,56,56);
  bagButtons();
  show('guide',pause||state==='home'||map);
  show('music',state==='guide',musicOn?'關閉配樂 (B)':'開啟配樂 (B)');
@@ -89,6 +95,7 @@ function updateButtons(){
  costumeButtons();
  show('wardrobe',['home','map','over','pause','victory'].includes(state));
  show('home',map);show('enterStage',map&&selected<=progress(),stageLabel());
+ if(map)positionButton('enterStage',949,duels[selected]||times[selected]?580:590,286,72);
  show('freshStage',map&&selected<=progress()&&!!duels[selected]);
  chapters.forEach((c,i)=>{
     show('ch'+i,map);
@@ -101,7 +108,7 @@ function updateButtons(){
  show('pause',play);show('exitGate',play&&!!arena?.exit);
  show('audio',!boxOpen,muted?'開啟全部聲音 (M)':'關閉全部聲音 (M)');
  show('full',!boxOpen&&!!document.fullscreenEnabled,document.fullscreenElement?'退出全螢幕 (F)':'全螢幕 (F)');
- if(!document.fullscreenEnabled)ui.audio.e.style.left=1201/12.8+'%';
+
  pads.forEach((el,n)=>{
    const i=slotKeys.indexOf(combatPads[n].code.slice(3));
    if(i>=0)el.setAttribute('aria-label',slotKeys[i]+' '+(arts[belt[i]]?.name||'空位'));
@@ -170,18 +177,18 @@ async function fullToggle(){
  }catch(_){}
  updateButtons()
 }
-button('role0','選擇遠程',248,508,221,72,()=>setRole(0));
-button('role1','選擇近戰',811,508,221,72,()=>setRole(1));
-button('cycleRole','切換職業',668,24,155,50,()=>setRole(1-role));
-button('journey','闖關冒險',247,335,247,71,()=>chapterPage());
+button('role0','選擇遠程',727,591,180,73,()=>setRole(0));
+button('role1','選擇近戰',914,591,180,73,()=>setRole(1));
+button('cycleRole','切換職業',592,20,120,58,()=>setRole(1-role));
+button('journey','闖關冒險',73,297,385,79,()=>chapterPage());
 button('music','關閉配樂 (B)',901,85,217,46,switchScore);
 button('shake','畫面震動 (N)',162,85,217,46,toggleShake);
 button('practice','龍爪練習 (T)',839,577,271,54,()=>practice(2));
-button('guide','玩法 (H)',840,24,126,50,guideOpen);
+button('guide','玩法 (H)',976,20,120,58,guideOpen);
 button('guideClose','返回首頁',496,571,288,70,guideBack);
-button('relay','連戰 (Q)',516,335,248,71,relayStart);
-button('survival','無盡生存',786,335,247,71,()=>start(-1));
-button('home','返回首頁',24,23,148,50,home);
+button('relay','連戰 (Q)',73,386,385,74,relayStart);
+button('survival','無盡生存',73,470,385,74,()=>start(-1));
+button('home','返回首頁',20,20,120,58,home);
 chapters.forEach((c,i)=>button('ch'+i,c.name,c.x-76,c.y-26,152,82,()=>choose(i)));
 button('enterStage','進入關卡',949,594,286,72,()=>start());
 button('freshStage','從本關起點重打',966,665,252,46,()=>start(selected,true));
@@ -333,7 +340,7 @@ function restoreSurface(replace){
    if(!next||next.isContextLost?.())throw Error('Drawing surface unavailable');
    canvas.replaceWith(c);canvas=c;ctx=next;bindSurface(c);
  }
- pen=ctx;generation++;prepareLand(landImages);
+ pen=ctx;generation++;prepareLand();
  last=accumulator=0;surfaceLost=false;
 }
 function bindSurface(el){
@@ -376,17 +383,34 @@ function advanceFrame(now){
  }
  render()
 }
-async function boot(){
- prepareLand(landImages);
+let sceneImages=landImages;
+async function loadScenes(){
+ // Some engines decode a WebP again on the first WebGL upload. Prepare
+ // each unique panorama once, without retaining a copy for every chapter.
+ const unique=Array.from(new Set(landImages));
+ const bitmap=typeof createImageBitmap==='function'&&!lightweightArt();
+ const decoded=await Promise.all(unique.map(async img=>{
+   await img.decode();
+   if(bitmap){
+     try{return await createImageBitmap(img)}catch(_){}
+   }
+   return img
+ }));
+ return landImages.map(img=>decoded[unique.indexOf(img)])
+}
+async function boot([scenes]){
+ sceneImages=scenes;
+ prepareLand(sceneImages);
+ // Survival uses the original forest. Warm it off the gameplay clock.
+ prepareArt();
  await setupDisplay();
- dragonBody.prepare();prepareGroundArt();
+ dragonBody.prepare();prepareGroundArt();primeStage();
  ready=true;updateButtons();document.getElementById('load').hidden=true;
  // Practice deep links never set a checkpoint, unlock a stage or write a time.
  const level=Number(new URLSearchParams(location.search).get('boss'))-1;
  if(Number.isInteger(level)&&level>=0&&level<chapters.length)practice(level,true,false);
  frame(performance.now())
 }
-Promise.all([...new Set(landImages),chart].map(img=>img.decode())).then(boot).catch((error)=>{
+Promise.all([loadScenes(),chart.decode(),dusk.decode()]).then(boot).catch((error)=>{
  console.error(error.stack);document.getElementById('load').textContent='畫面載入失敗，請重新整理頁面'
 });
-

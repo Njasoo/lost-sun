@@ -5,130 +5,124 @@ const combatPads=['KeyA','KeyD','Plunge','KeyU','KeyI','KeyO','KeyJ','KeyK','Key
   return {code,x:edges[i],y:628,w:edges[i+1]-edges[i],h:92};
 });
 
+// Repaint only the moving parts. Plate, pip and emblem caches stay fixed in
+// size regardless of elapsed time, life, score or the number of skill casts.
 const battleStrip=(()=>{
-  const face='Georgia,Cambria,"Times New Roman",serif';
+  const face='Cambria,Georgia,serif';
   const tones=['#ffd47b','#86e4ff','#87fbc2','#ddbcff','#a4efff','#8df3de'];
   const codes=['KeyU','KeyI','KeyO','KeyJ','KeyK','KeyL'];
   const sprites=[];
 
-  function panel(x,y,w,h,border){
-    pen.save();pen.translate(x,y);
-    const d='M16 0H'+(w-16)+'L'+w+' '+h/2+'L'+(w-16)+' '+h+'H16L0 '+h/2+'Z';
-    path(d,grad(0,h,'#0b3046f2','#061b31f2','#031125ed'),'#041325',4);
-    path(d,null,border,1.4);
-    for(let i=0;i<2;i++){
-      pen.save();
-      if(i){pen.translate(w,0);pen.scale(-1,1)}
-      path('M9 '+h/2+'L20 4H61L21 5Z','#c4edf780');
-      path('M8 '+h/2+'L20 '+(h-4)+'H46L20 '+(h-5)+'Z','#b1e0ff73');
-      pen.restore();
-    }
-    pen.restore();
+  function panel(id,x,y,w,h,tint){
+    paint(uiSheet(id,w+6,h+6,w+tint,()=>{
+      pen.translate(3,3);
+      pane(0,1,w,h,12,'#0312229e','#04101a94',2);
+      pane(0,0,w,h,12,grad(0,h,'#132e41f7','#081a2af5','#041220f7'),tint+'bc',1.25);
+      rule(9,3,w-18,tint,.46);
+      for(let i=0;i<2;i++){
+        pen.save();if(i){pen.translate(w,0);pen.scale(-1,1)}
+        path('M0 21V12L12 0H38L13 2L2 13Z',tint);
+        path('M0 '+(h-21)+'V'+(h-12)+'L12 '+h+'H34L13 '+(h-2)+'L2 '+(h-13)+'Z',tint);
+        pen.restore()
+      }
+    }),x-3,y-3)
+  }
+  function sparkLife(kind){
+    return uiSheet('life'+kind,44,46,0,()=>{
+      const warn=kind===2,live=kind>0;
+      pen.translate(22,23);
+      if(live)halo(0,0,21,warn?'#ff4c5d9c':'#28d7e099');
+      const c=warn?['#fff0cd','#ff6c65','#b3214c']:['#efffff','#63faff','#137d98'];
+      path('M0 -16Q3 -11 8 -5L10 2L6 10L0 16L-6 10L-10 2L-8 -5Z',
+        live?grad(-16,16,...c):'#102638',live?warn?'#ffc89c':'#baffff':'#54768b',1.45);
+      if(live){
+        path('M0 -14L1 -3L-8 2L-6 -5Z M0 14L1 4L8 1L5 9Z','#ffffff7d');
+        path('M0 -8L2 -1L6 1L1 3L0 10L-2 3L-6 1L-1 -1Z',ice)
+      }
+    })
   }
   function status(a){
-    const count=a.maxLife,step=Math.min(31,186/count),w=count*step+146;
-    panel(15,22,w,54,'#88c6d7');
-    for(let j=0;j<count;j++){
-      const on=j<a.life;
-      pen.save();pen.translate(34.5+step*(j+.5),49);pen.scale(Math.min(1,step/26),1);
-      if(on){
-        halo(0,0,21,a.life===1?'#ff434dbe':'#14f5ff87');
-        if(a.life===1){const pulse=1+.08*Math.sin(7*a.time);pen.scale(pulse,pulse)}
-      }
-      const live=a.life===1?['#fff0c3','#ff797d','#d72158']:['#f6ffff','#69fbff','#1472ae'];
-      path('M0 -17 C2 -10 11 -7 10 2 Q9 9 0 17 Q-9 9 -10 2 C-11 -7 -2 -10 0 -17Z',
-        on?grad(-17,17,...live):'#102639',on?'#eaffff':'#54819b',1.65);
-      if(on){
-        path('M0 -13 L-2 -1 L-8 1 Q-9 -2 0 -13 M0 13 L2 4 L7 3Z','#ffffff86');
-        glint(0,0,2.65,'#fff');
-      }
-      pen.restore();
+    const n=a.maxLife,step=Math.min(30,184/n),span=Math.round(n*step),end=18+span+139;
+    panel('vitals',18,20,span+139,56,'#a3c8cc');
+    for(let i=0;i<n;i++){
+      const x=Math.round(35+step*(i+.5)),last=i<a.life&&a.life===1;
+      if(last&&!motionPreference.matches)halo(x,48,22+4*Math.sin(7*a.time),'#ff526588');
+      paint(sparkLife(i>=a.life?0:last?2:1),x-22,25)
     }
-    if(a.role&&a.life<a.maxLife){
-      for(let j=0;j<5;j++){
-        const x=41+j*13,lit=j<a.drainHits;
-        pen.save();pen.translate(x,81);pen.rotate(Math.PI/4);
-        box(-3.6,-3.6,7.2,7.2,'#071e2c');
-        box(-2.6,-2.6,5.2,5.2,lit?'#87ffd5':'#55788e');pen.restore()
+    const barrier=a.shield>0;
+    if(barrier){
+      box(39,68,span-8,3,'#1c435a');
+      box(39,68,(span-8)*clamp(a.shield/(a.hurtDelay||1.55),0,1),3,'#b2ffff')
+    }
+    if(a.role&&a.life<n){
+      // Keep the drain timer distinct from the invulnerability line.
+      const remaining=a.drainReady-a.time;
+      if(remaining>0){
+        rect(37,77,span-4,5,2,'#092335');
+        rect(37,78,(span-4)*clamp(remaining/8,0,1),3,1,'#b6fbe3')
+      }else{
+        const unit=span/5;
+        for(let j=0;j<5;j++)rect(37+j*unit,77,unit-4,5,2,j<a.drainHits?'#6dffd6':'#486577','#061425',1)
       }
-      if(a.time<a.drainReady)box(37,78,60*(a.drainReady-a.time)/8,5,'#7fdcbe');
     }
-    const end=15+w;
-    box(end-124,34,1,30,'#7cb2cb91');
-    if(a.kills<1000)glint(end-109,49,2.9,gold);
-    txt('擊退',end-(a.kills<1000?96:112),49,18,ice,600,'left');
-    txt(a.kills,end-22,49,a.kills<100?22:16,gold,700,'right',0,face);
-    if(a.shield>0){
-      rect(40,70,step*count-10,3,1.5,'#1b4262');
-      rect(40,70,(step*count-10)*Math.min(1,a.shield/(a.hurtDelay||1.55)),3,1.5,'#bdffff');
-    }
-  }
-  function crown(x,y,c){
-    pen.save();pen.translate(x,y);
-    path('M-10 -6 L-5 -2 L0 -9 L5 -2 L10 -6 L7 5 H-7Z',c,ink,1);
-    path('M-6 7 H6',null,c,1.9);
-    path('M0 -4 L2 0 L0 3 L-2 0Z','#4d3753');
-    pen.restore();
+    box(end-111,33,1,30,'#abdbdd6b');
+    txt('擊退',end-94,48,17,'#c4d8df',600,'left');
+    txt(a.kills,end-18,48,a.kills<1000?23:17,parchment,700,'right',0,face);
   }
   function boss(a,chapter){
-    const b=a.boss,phase=b.phase===2;
-    const bar=clamp(b.hp/b.maxHp,0,1)*498;
-    panel(360,15,560,66,phase?'#ffac8f':'#eac782');
-    crown(397,37,gold);
-    txt(b.signature?.type==='tandem'?'雙守衛':chapter.boss,419,37,22,'#fff2ca',700,'left');
-    txt(b.frozen>0?'凍結 '+b.frozen.toFixed(1)+' 秒':phase?'第二階段':'第一階段',649,37,18,b.frozen>0?'#8effff':phase?'#ffae90':'#d1edff',700);
-    txt(b.hp+' / '+b.maxHp,887,37,22,'#ffefdb',700,'right',0,face);
-    rect(389,54,502,15,7.5,'#190e29','#b19082',1.3);
+    const b=a.boss,phase=b.phase===2,frozen=b.frozen>0;
+    const bar=clamp(b.hp/b.maxHp,0,1)*510;
+    panel('bossHud',360,14,560,65,phase?'#ffae87':'#edc584');
+    glyph('crown',390,36,parchment,.9);
+    txt(b.signature?.type==='tandem'?'雙守衛':chapter.boss,412,35,21,pearl,700,'left');
+    txt(frozen?'凍結 '+b.frozen.toFixed(1)+' 秒':phase?'第二階段':'第一階段',640,36,18,
+      frozen?'#91ffff':phase?'#ffb393':'#c4dae5',700);
+    txt(b.hp+' / '+b.maxHp,895,35,22,parchment,700,'right',0,face);
+    pane(383,52,514,15,5,'#28192a','#ad8680',1);
     if(bar>0){
-      rect(391,56,bar,11,5.5,grad(56,67,'#fff0ba',phase?'#ff632d':'#f34d78',phase?'#cc222d':'#a22166'));
-      if(b.blink>0)rect(391,56,bar,11,5.5,'#fffde967');
-      glint(389+bar,61.5,2.55,'#ffedcd');
+      const tone=frozen?'#51e0e2':phase?'#ff6733':'#f85474';
+      pane(385,54,bar,11,Math.min(bar/2,4),grad(54,65,frozen?ice:'#ffdfae',tone,frozen?'#188ead':phase?'#b92c23':'#a6204c'));
+      if(b.blink>0)pane(385,54,bar,11,Math.min(bar/2,4),'#fffdef7a');
+      diamond(384+bar,59.5,3.9,'#fff1d3')
     }
     for(let j=1;j<10;j++){
-      const x=391+49.8*j;
-      if(j===5)path('M636 53L640 60L644 53Z M636 70L640 63L644 70Z',gold,ink,.9);
-      else box(x,57,1.2,9,'#41083181');
+      if(j===5)path('M636 51L640 58L644 51Z M636 68L640 61L644 68Z',gold,ink,.95);
+      else box(385+j*51,55,1.15,9,'#41083173')
     }
   }
   function objective(a){
     if(a.level<0){
-      panel(437,22,406,54,'#a3c6d5');
-      txt('生存',498,49,20,gold,700);
-      glint(546,49,2.1,'#7fbdcf');
-      txt('第 '+a.wave+' 波',604,49,20,ice,700);
-      glint(665,49,2.1,'#7fbdcf');
-      digits(a.time,745,49,26,'#fff2cf');
-      rect(462,72,356,2.4,1.2,'#315369');
-      rect(462,72,356*((a.time%15)/15),2.4,1.2,gold);
-      return;
+      panel('survival',437,20,406,56,'#8cbcca');
+      txt('生存',497,48,20,parchment);
+      diamond(546,48,2.8,brass);txt('第 '+a.wave+' 波',604,48,20,pearl);
+      diamond(665,48,2.8,brass);digits(a.time,745,48,24,pearl);
+      box(460,70,360,2,'#315369');box(460,70,360*((a.time%15)/15),2,gold);
+      return
     }
     const chapter=chapters[a.level];
     if(a.boss){boss(a,chapter);return}
-    panel(389,22,502,54,'#e1c592');
-    txt(chapter.name,496,49,21,gold,700);
-    box(602,48,76,2,'#67899a');
+    panel('road',399,20,482,56,'#e7c990');
+    txt(chapter.name,486,47,22,parchment,700,'center',0,serif);
+    box(599,47,82,2,'#6d939b');
     for(let i=0;i<3;i++){
-      const x=602+38*i,reached=i<=a.zone,done=i<a.zone||i===a.zone&&(a.cleared||a.won);
-      const c=done?'#74f7cf':reached?gold:'#8fa8c5';
-      if(reached)halo(x,49,19,done?'#66f8be5b':'#ffc5675e');
-      oval(x,49,13,13,done?'#104841':'#0b2037',c,1.6);
-      if(done){
-        pen.save();pen.translate(x,49);path('M-6 0L-2 4L6 -5',null,c,2.7);pen.restore();
-      }else if(i===2)crown(x,49,c);
-      else txt(i+1,x,49,18,c,700,'center',0,face);
+      const x=599+41*i,reached=i<=a.zone,done=i<a.zone||i===a.zone&&(a.cleared||a.won);
+      const c=done?'#7ffdd6':reached?gold:'#9eb4c5';
+      if(reached)halo(x,48,22,done?'#69ffd670':'#ffc56763');
+      oval(x,48,13,13,done?'#104841':'#0a1b2c',c,1.5);
+      if(done)glyph('check',x,48,c,.69);
+      else if(i===2)glyph('crown',x,48,c,.76);
+      else txt(i+1,x,48,18,c,700,'center',0,face)
     }
     if(a.cleared&&!a.won){
-      txt('向右前進',761,49,20,'#a2ffe6',700);
-      pen.save();pen.translate(833+3*Math.sin(6*a.time),49);
-      path('M-12 -3 H1 L-2 -10 L14 0 L-2 10 L1 3 H-12Z','#a2ffe6');pen.restore();
-    }else txt(a.won?'首領已擊退':'剩餘 '+a.remaining+' 隻',782,49,21,ice,700);
+      txt('向右前進',768,48,19,'#a2ffe6');
+      glyph('arrow',829+3*Math.sin(6*a.time),48,'#a2ffe6',1.1)
+    }else txt(a.won?'首領已擊退':'剩餘 '+a.remaining+' 隻',786,48,20,pearl);
   }
   function gem(i,x,y,size){
     if(!current(sprites[i])){
       sprites[i]=layer(120,120,()=>{
         pen.scale(2.5,2.5);pen.translate(24,24);
         pen.lineCap=pen.lineJoin='round';
-        if(i<3){drawPowerIcon(i,0,0,44);return}
         oval(0,0,21,21,grad(-21,21,['#6b438d','#1c6ca4','#17666c'][i-3],'#06142b'),'#031226',2);
         oval(0,0,20,20,null,tones[i],1.5);
         path('M-16 -7 Q-12 -17 0 -18 M9 15 L13 12',null,'#ffffffad',1.3);
@@ -154,21 +148,19 @@ const battleStrip=(()=>{
   function dial(i,x,y,r,cd,max,locked){
     if(cd<=0&&!locked)return;
     const progress=locked?0:1-clamp(cd/max,0,1);
-    oval(x,y,r-1,r-1,i<3?'#021326c7':'#02132683');
+    oval(x,y,r-1,r-1,'#02132683');
     if(progress>0){
       pen.beginPath();pen.arc(x,y,r-2,-TAU/4,TAU*(progress-.25));
       pen.strokeStyle=tones[i];pen.lineWidth=3;pen.stroke();
     }
-    if(i<3)txt(Math.ceil(cd),x,y,24,'#fffdfa',700,'center',2,face);
   }
-  function action(a,i,x,w,mobile){
-    const p=a.player,held=keys.has(codes[i]),known=i>=3||a.powers.learned(i);
-    if(!known)return;
-    const cd=i<3?a.powers.cd[i]:i===3?a.cool:i===5?p.cooldown:0;
-    const max=i<3?a.powers.max[i]:i===3?(a.role?(a.swingDelay||.50):.30):a.dashDelay;
-    const cy=681+(held?2:0),cx=x+w/2,diameter=mobile?50:43;
-    if(mobile)button(x,w,held,tones[i]);
-    if(held||i<3&&cd>max-.2)halo(cx,cy,34,tones[i]+'7e');
+  function action(a,i,x,w){
+    const p=a.player,held=keys.has(codes[i]);
+    const cd=i===3?a.cool:i===5?p.cooldown:0;
+    const max=i===3?(a.role?(a.swingDelay||.50):.30):a.dashDelay;
+    const cy=681+(held?2:0),cx=x+w/2,diameter=50;
+    button(x,w,held,tones[i]);
+    if(held)halo(cx,cy,34,tones[i]+'7e');
     if(i===3&&(a.role||skins[skin].id===5)){
       if(a.role)katana(cx-17,cy+15,-.8,.64,skins[skin].id);
       else{pen.save();pen.translate(cx,cy);shuriken(0,1.1);pen.restore()}
@@ -176,9 +168,9 @@ const battleStrip=(()=>{
     dial(i,cx,cy,diameter/2,cd,max,i===4?!p.canDouble:i===5&&p.airDashUsed);
   }
   function button(x,w,held,c){
-    rect(x+4,649,w-8,64,12,held?grad(649,713,'#397486','#10365b'):grad(649,713,'#173851cf','#0a1b32c7'),
+    pane(x+4,649,w-8,64,10,held?grad(649,713,'#397486','#10365b'):grad(649,713,'#173851cf','#0a1b32c7'),
       held?gold:c+'70',held?2.5:1.3);
-    rect(x+16,651,w-32,1,1,held?'#fff4ce':'#94e6f63d');
+    rule(x+16,653,w-32,held?parchment:c);
   }
   function direction(x,sign,held,large){
     pen.save();pen.translate(x,681+(held?2:0));pen.scale(sign*(large?1.25:.57),large?1.25:.57);
@@ -188,56 +180,71 @@ const battleStrip=(()=>{
   }
   function skillSlot(a,slot,x,w,mobile){
     const i=belt[slot];if(i<0)return;
-    const y=681,cx=x+w/2,cd=a.powers.cd[i],tone=skillTone[i];
-    if(mobile)button(x,w,keys.has('Key'+slotKeys[slot]),tone);
-    const active=a.powers.effects[i];
-    if(active)halo(cx,y,37,tone+'ba');
-    drawPowerIcon(i,cx,y,mobile?51:47);
+    const y=681,cd=a.powers.cd[i],tone=skillTone[i],active=a.powers.effects[i];
+    const held=keys.has(codes[slot]),cx=Math.round(x+(mobile?w/2:34)),cy=y+(held?2:0);
+    if(mobile)button(x,w,held,tone);
+    const icon=uiSheet('equipped'+slot,60,60,(a.role*5+i)*2+Number(mobile),()=>{
+      drawPowerIcon(i,30,30,mobile?50:48)
+    });
+    if(active||held)halo(cx,cy,34,tone+'bf');
+    paint(icon,cx-30,cy-30);
+    // During the marked return window the assigned key remains usable. Don't paint a lock.
     if(cd>0&&!(active&&!a.role&&i===2)){
-      oval(cx,y,22,22,'#021326bd');
-      pen.beginPath();pen.arc(cx,y,22,-TAU/4,TAU*(.75-cd/a.powers.max[i]));
+      oval(cx,cy,22,22,'#031223cf');
+      pen.beginPath();pen.arc(cx,cy,22,-TAU/4,TAU*(.75-cd/a.powers.max[i]));
       pen.strokeStyle=tone;pen.lineWidth=3;pen.stroke();
-      txt(Math.ceil(cd),cx,y,21,ice,700);
+      txt(Math.ceil(cd),cx,cy,23,pearl,700,'center',2,face)
     }
-    if(active)box(cx-19,y+25,38*(1-active.age/active.duration),3,tone);
-    rect(cx-34,y+5,21,21,6,'#051724','#7193a8');
-    txt(slotKeys[slot],cx-23,y+16,14,ice,700,'center',0,face);
+    if(active){
+      box(cx-20,y+26,40,3,'#2d4958');
+      box(cx-20,y+26,40*(1-active.age/active.duration),3,tone)
+    }
+    if(mobile)keycap(slotKeys[slot],cx-32,cy+12,22,23,ice,'#061625',15);
+    else{
+      keycap(slotKeys[slot],x+82,y,28,27,held||active?tone:parchment,'#081827',18);
+      txt(arts[i].name,x+106,y,18,cd>0&&!active?mistText:active?tone:pearl,600,'left')
+    }
   }
   function bar(a){
-    const left=keys.has('KeyA')||keys.has('ArrowLeft'),right=keys.has('KeyD')||keys.has('ArrowRight');
-    box(0,642,1280,78,grad(642,720,'#112f45ef','#061a30ed','#021025f2'));
-    box(0,642,1280,1.5,'#99d1dbb0');box(0,646,1280,1,'#7bbcd93d');
-    box(0,714,1280,1,'#5a91b12b');
-    if(a.exit&&!touch){glint(640,681,4,gold);return}
+    paint(uiSheet('lower',1280,78,0,()=>{
+      box(0,0,1280,78,grad(0,78,'#10283a','#061626','#04101c'));
+      box(0,0,1280,1.35,hgrad(0,1280,'#618693','#e8d094','#618693'));
+      box(0,4,1280,1,'#99d1db33');
+      box(0,72,1280,1,'#66808733')
+    }),0,642);
+    if(a.exit&&!touch){sunSeal(640,681,20);return}
     if(touch){
+      const left=keys.has('KeyA')||keys.has('ArrowLeft'),right=keys.has('KeyD')||keys.has('ArrowRight');
       for(const pad of combatPads){
         const {code,x,w}=pad,i=codes.indexOf(code);
-        const slot=slotKeys.indexOf(code.slice(3));
         if(a.exit&&code!=='KeyA'&&code!=='KeyD'&&code!=='KeyK'&&code!=='KeyL')continue;
         if(code==='Plunge'){
           if(a.role){
             const held=keys.has(code);
-            button(x,w,held,'#75e5ea');txt('下劈',x+w/2,681,21,held?gold:ice);
+            button(x,w,held,'#75e5ea');txt('下劈',x+w/2,681,21,held?gold:ice)
           }
-        }else if(slot>=0)skillSlot(a,slot,x,w,true);
-        else if(i>=0)action(a,i,x,w,true);
+        }else if(i>=0&&i<3)skillSlot(a,i,x,w,true);
+        else if(i>=3)action(a,i,x,w);
         else{
           const isLeft=code==='KeyA',held=isLeft?left:right;
-          button(x,w,held,'#94cddf');direction(x+w/2,isLeft?-1:1,held,true);
+          button(x,w,held,'#94cddf');direction(x+w/2,isLeft?-1:1,held,true)
         }
       }
-      return;
+      return
     }
-    const list=slotKeys.map((k,j)=>j).filter(j=>belt[j]>=0);
-    const width=list.length*83;
-    list.forEach((slot,j)=>skillSlot(a,slot,640-width/2+j*83,83,false));
-    for(const sign of [-1,1]){
-      pen.save();pen.translate(640,681);pen.scale(sign,1);
-      const start=width/2+10;
-      box(start,0,115,1,'#739bac');glint(start,0,2,gold);pen.restore()
+    let count=0;
+    for(let i=0;i<3;i++)if(belt[i]>=0)count++;
+    if(!count){sunSeal(640,681,20);return}
+    const half=count*91;
+    let x=640-half;
+    for(let i=0;i<3;i++){
+      if(belt[i]<0)continue;
+      if(x>640-half)box(x-2,663,1,36,'#afc9c84a');
+      skillSlot(a,i,x,182,false);x+=182
     }
+    titleFlanks(640,681,half+9,102,'#ceac72')
   }
-  return {status,objective,bar};
+  return {status,objective,bar,panel};
 })();
 
 function battleHud(a){
@@ -252,4 +259,3 @@ function battleHud(a){
   }
   pen.restore();
 }
-

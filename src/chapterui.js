@@ -13,162 +13,163 @@ const chapters=[
 let times=chapters.map((_,i)=>Math.max(0,Number(readLocal('time'+i,0))||0));
 const progress=()=>{const next=times.findIndex(t=>!t);return next<0?9:next};
 let selected=Math.min(8,progress()),firstClear=false;
-function wideButton(id,label,main=false){
- const {x,y,w,h}=ui[id],hot=hover===id;
- const cx=x+w/2,cy=y+h/2+(down===id?2:hot?-2:0);
- pen.save();pen.translate(cx,cy);
- const w2=w/2-4,h2=h/2-4;
- const d='M'+(-w2+23)+' '+-h2+' Q'+(-w2+17)+' -13 '+(-w2)+' 0 Q'+(-w2+17)+' 13 '+(-w2+23)+' '+h2+' H'+(w2-23)+' Q'+(w2-17)+' 13 '+w2+' 0 Q'+(w2-17)+' -13 '+(w2-23)+' '+(-h2)+' Z';
- const color=main?gold:'#b6effb';
- path(d,main?grad(-h2,h2,hot?'#fffbd2':'#fff4be','#ffcf7a','#cf813b'):grad(-h2,h2,hot?'#327895':'#1b4765','#071326'),'#031028',5);
- path(d,null,color,1.8);
- pen.save();pen.scale(.955,.823);path(d,null,main?'#9f5930':'#6bb6c7',1);pen.restore();
- if(w>=264)for(let off of [-1,1])glint((w2-54)*off,0,2.2,main?'#7d3717':gold);
- txt(label,0,0,h>65?30:24,main?'#18253b':hot?gold:ice,700,'center',0,serif);
+
+function sceneSlice(level,x,y,w,h,center=.42){
+ const img=sceneImages[level]||sky;
+ const rows=level<3?1:level<6?3:2,row=level<3?0:level<6?level-3:level===8?1:0;
+ const iw=img.naturalWidth||img.width,ih=(img.naturalHeight||img.height)/rows;
+ const sw=Math.min(iw,ih*w/h),sh=sw*h/w;
+ pen.drawImage(img,(iw-sw)/2,row*ih+(ih-sh)*center,sw,sh,x,y,w,h);
+}
+function bossPortrait(level,x,y,r,t){
+ const c=chapters[level].color;
+ pen.save();pen.translate(x,y);
+ halo(0,0,r*1.6,c+'40');
+ oval(0,0,r+4,r+4,'#061625',c+'63',1.25);
+ pen.save();pen.beginPath();pen.arc(0,0,r,0,TAU);pen.clip();
+ sceneSlice(level,-r,-r,r*2,r*2);
+ box(-r,-r,r*2,r*2,grad(-r,r,'#08182a47','#05121db0','#05121de8'));
+ const k=r/75*[.66,.52,.48,.59,.49,.46,.42,.45,.47][level];
+ pen.scale(k,k);
+ if(level<3)drawGuardian(level,0,0,1,t,0,0);
+ else drawElder(level,0,0,1,t);
+ pen.restore();
+ oval(0,0,r,r,null,c+'e6',1.3);
+ for(let i=0;i<4;i++){
+   diamond(r+3,0,4,c,ink);pen.rotate(Math.PI/2)
+ }
  pen.restore()
 }
-function toolbar3(){
- bagIcon();
- if(['home','pause','map'].includes(state))guideButton();
- if(state==='play')icon('pause',1093,49);
- if(['home','map','pause','over','victory'].includes(state))hanger();
- icon('audio',document.fullscreenEnabled?1161:1229,49);
- if(document.fullscreenEnabled)icon('full',1229,49)
+function mapPath(n){
+ const a=chapters[n-1],b=chapters[n],lit=n<=progress();
+ pen.save();
+ pen.beginPath();pen.moveTo(a.x,a.y);
+ const m=n===6?-70:n===5?45:n===3?38:n%2?-20:25;
+ pen.quadraticCurveTo((a.x+b.x)/2+m,(a.y+b.y)/2+(n===6?-38:n%2?18:-20),b.x,b.y);
+ pen.lineCap='round';
+ if(!lit)pen.setLineDash([4,7]);
+ pen.strokeStyle=lit?'#24190ded':'#182230cb';pen.lineWidth=lit?5.6:4.7;pen.stroke();
+ pen.strokeStyle=lit?'#ffd475':'#efe2bdce';pen.lineWidth=lit?2.8:1.65;pen.stroke();
+ pen.restore()
 }
-function gameTitle(t){
-  pen.save();pen.translate(640,178);
-  halo(0,0,237,'#fff2c6f2');
-  oval(0,0,120,120,grad(-120,120,'#fffce0ae','#ffdf9ebe','#ffad553d'),'#fff8cb',1.9);
-  pen.save();pen.rotate(-.048*t);
-  for(let j=0;j<9;j++){
-    pen.rotate(TAU/9);
-    pen.beginPath();pen.arc(0,0,130,.05,.63);
-    pen.strokeStyle=j<progress()?'#ffeb94':'#945925ad';pen.lineWidth=j<progress()?4:1.5;pen.stroke();
-    glint(130,0,j<progress()?4:2,'#fff8cb')
-  }
-  pen.restore();
-  for(let s of [-1,1]){
-    pen.save();pen.scale(s,1);
-    path('M21 80Q147 69 310 75Q174 74 96 81Z','#0e2a3b');
-    glint(214,76,3.8,ice);glint(294,75,2.9,gold);
-    pen.restore()
-  }
-  pen.font='bold 116px '+serif;pen.textAlign='center';pen.textBaseline='middle';
-  pen.lineJoin='round';
-  pen.strokeStyle='#ffebae';pen.lineWidth=3.8;
-  for(let i=0;i<5;i++){
-    const x=(i-2)*128,y=2*Math.sin(t*1.7+i*.7);
-    pen.strokeText('失落的太陽'[i],x,y);
-    pen.fillStyle=grad(-67,57,'#2c4952','#061425','#0b2033');pen.fillText('失落的太陽'[i],x,y);
-  }
-  pen.restore()
-}
-function landing(t){
- card(25,23,211,50);txt('太陽碎片　'+progress()+' / 9',130,49,20,gold);
- gameTitle(t);
- wideButton('journey','闖關冒險',true);wideButton('relay','連戰');wideButton('survival','無盡生存');
- pen.save();pen.translate(168,389+Math.sin(t*2.4)*9);pen.scale(1.45,1.45);
- drawEnemy('bat',0,0,1,t,.25,1);pen.restore();
- pen.save();pen.translate(1112,378+Math.sin(t*2)*11);pen.scale(1.47,1.47);
- drawEnemy('jelly',0,0,-1,t,.3,1);pen.restore();
- shadow(640,620,1.7);drawHero(640,620,1,5.45,'idle',0,t%3.9>3.77,0);
- for(let i=0;i<2;i++){
-   const x=i?811:248,on=role===i,c=on?gold:'#a9c6d9',hot=hover==='role'+i;
-   rect(x,508,221,72,18,grad(508,580,on?'#214a60f5':'#0b2439ec','#041425f5'),hot?ice:c,on?2.6:1.2);
-   pen.save();pen.translate(x+48,544);
-   if(i)katana(-22,19,-.76,.79,skins[looks[i]].id);
-   else if(skins[looks[i]].id===5)shuriken(t*1.5,1.35);
-   else{halo(0,0,33,'#67cfffdf');Powers.star(22)}
-   pen.restore();
-   txt(i?'近戰':'遠程',x+121,544,28,c,700,'center',0,serif);
-   if(on)path('M'+(x+178)+' 543l6 6 13 -14',null,gold,3)
+function mapPost(i,t){
+ const {x,y,name}=chapters[i],sel=selected===i,hot=hover==='ch'+i,open=i<=progress(),done=!!times[i];
+ const hi=sel||hot,light=sel?'#fff4c9':hot?'#ffe198':done?'#83f7d4':open?parchment:'#d6d8cb';
+ pen.save();pen.translate(x,y);
+ if(sel){
+   halo(0,-2,61,'#ffc452a1');
+   const dy=motionPreference.matches?0:Math.sin(t*3)*2;
+   pen.save();pen.translate(0,dy);
+   path('M-8 -40L0 -31L8 -40L0 -37Z','#ffda84',ink,1.4);pen.restore();
+   for(const d of [-1,1]){
+     pen.save();pen.scale(d,1);path('M18 0L27 -4L39 0L27 4Z',parchment,ink,1.2);pen.restore()
+   }
  }
- deco(590,677,-1);deco(690,677);glint(640,677,4,gold);
+ const r=hi?23:19;
+ oval(0,0,r+2,r+2,'#11212a','#071524',2);
+ oval(0,0,r,r,sel?grad(-20,20,'#fff4c5','#efba5f'):open?'#123747':'#273644',light,hi?2:1);
+ if(sel)oval(0,0,r-4,r-4,null,'#99713f');
+ txt(i+1,0,-1,hi?24:20,sel?ink:light,700,'center',0,figures);
+ const w=hi?118:106;
+ pane(-w/2,22,w,34,8,sel?'#ffdf99':open?'#061925f7':'#0a1b2bed','#10202b',2.6);
+ pane(-w/2,22,w,34,8,null,hi?light:'#d3c492ad',1.2);
+ const mark=sel?ink:light;
+ if(!open||done)glyph(done?'check':'lock',-(name.length*9+5),39,mark,.65);
+ txt(name,!open||done?11:0,39,hi?20:18,mark,700);
+ pen.restore()
 }
 function mapPage(t){
  const p=progress(),c=chapters[selected],r=rewards[selected],locked=selected>p;
- // The scroll is drawn beneath the fixed labels by the active renderer.
- box(0,0,1280,540,grad(0,540,'#011423ee','#01253610','#062a3910','#02192979'));
- for(let i=1;i<9;i++){
-   const u=chapters[i-1],v=chapters[i],lit=i<=p;
-   pen.save();pen.beginPath();pen.moveTo(u.x,u.y);
-   pen.quadraticCurveTo((u.x+v.x)/2+(i%2?45:-34),(u.y+v.y)/2,v.x,v.y);
-   pen.strokeStyle='#1b2737bf';pen.lineWidth=6;pen.stroke();
-   pen.strokeStyle=lit?'#ffde8b':'#c3d2cdc9';pen.lineWidth=2.5;pen.stroke();pen.restore()
- }
- chapters.forEach(({x,y,name},i)=>{
-   const on=selected===i,open=i<=p,hot=hover==='ch'+i,c=on||hot?gold:open?'#d5fffc':'#cecdc0';
-   if(on){halo(x,y,59,'#fff49be6');oval(x,y,28+2*Math.sin(4*t),28+2*Math.sin(4*t),null,'#fff2a9',2)}
-   oval(x,y,21,21,on?'#fbe7ab':open?'#114251':'#2d3b40',ink,4);
-   oval(x,y,20,20,null,c,2);
-   txt(i+1,x,y,22,on?ink:c,800,'center',0,'Georgia');
-   if(times[i])glint(x+15,y-16,4,gold);
-   rect(x-65,y+23,130,32,16,on?'#1a2637':'#041624dc',c,1);
-   txt(name,x,y+39,18,c,600)
- });
- box(0,0,1280,86,grad(0,86,'#001424','#0a243bea','#071e31be'));
- card(24,23,148,50,hover==='home');txt('‹  返回首頁',98,48,20,ice);
- txt('地圖',247,47,32,gold,700,'left',0,serif);
- txt('太陽碎片   '+p+' / 9',529,49,19,ice);
- card(668,24,155,50,hover==='cycleRole');
- txt((role?'近戰':'遠程')+'  ⇄',745,49,18,gold);
- box(0,518,1280,202,grad(518,720,'#082a3d','#041321','#031120'));
- box(0,518,1280,2,'#ffde8a');
- pen.save();pen.beginPath();pen.rect(0,521,213,199);pen.clip();
- pen.translate(105,622);const scale=selected>=6?.545:.69;pen.scale(scale,scale);
- if(selected<3)drawGuardian(selected,0,0,1,t,0,0);
- else drawElder(selected,0,0,1,t);
- pen.restore();
- txt(c.name,216,560,32,c.color,700,'left',0,serif);
- txt(c.boss,384,560,21,ice,600,'left');
-
+ box(0,0,1280,540,grad(0,540,'#04152699','#17334e10','#0a1d330b','#061a2e9a'));
+ for(let i=1;i<9;i++)mapPath(i);
+ for(let i=0;i<9;i++)mapPost(i,t);
+ // Keep the upper-right chapter marker clear of the utility buttons.
+ box(0,0,1280,88,grad(0,88,'#061422','#081a28f8'));
+ box(0,87,1280,1,'#d0aa67');
+ txt('關卡地圖',183,46,27,parchment,700,'left',0,serif);
+ fragmentCount(340,47);
+ for(const x of [153,564,716,844,972,1110])box(x,31,1,34,'#d2ece733');
+ box(0,517,1280,203,grad(517,720,'#0f2435','#071827','#051320'));
+ box(0,518,1280,1.5,'#ccab70');
+ box(0,522,1280,1,'#b491513d');
+ bossPortrait(selected,110,619,77,t);
+ txt(c.name,222,562,33,parchment,700,'left',0,serif);
+ const bx=222+35*c.name.length;
+ glyph('crown',bx+32,565,c.color,.84);
+ txt(c.boss,bx+53,564,21,c.color,600,'left');
  const lore=p===9&&selected===8?'九塊碎片拼回了太陽。林間的露水落下，天亮了。':c.lore;
- txt(lore,216,607,18,ice,500,'left');
- box(216,637,677,1,'#345267');
+ txt(lore,222,610,18,pearl,500,'left');
+ box(222,637,684,1,hgrad(222,906,'#507387','#5d7e8d28'));
  if(r){
- drawPowerIcon(arts.indexOf(r),238,675,40);
- txt((times[selected]?'已學會':'首次通關')+'  '+r.name,273,675,19,gold,600,'left');
- txt(r.detail,444,675,17,'#c8e3ef',500,'left');
+   drawPowerIcon(arts.indexOf(r),243,676,40);
+   txt((times[selected]?'已學會':'首次通關')+'  '+r.name,280,676,19,gold,600,'left');
+   txt(r.detail,450,676,17,'#c6dfeb',500,'left')
  }else{
-   glint(238,675,5,gold);txt(times[selected]?'已取得太陽碎片':'首次通關　太陽碎片 ＋1',273,675,19,gold,600,'left');
+   shard(244,676,16);txt(times[selected]?'已取得太陽碎片':'首次通關　太陽碎片 ＋1',274,676,19,gold,600,'left')
  }
- if(locked)txt('先通過第 '+selected+' 關',1092,630,22,'#d3e3f8');
- else wideButton('enterStage',stageLabel(),true);
- if(!locked&&duels[selected])txt('從本關起點重打',1092,686,18,hover==='freshStage'?gold:ice);
- else if(times[selected])txt('最快通關   '+timecode(times[selected]),1092,683,17,'#ffe8b6',500);
+ const open=ui.enterStage;
+ const cx=open.x+open.w/2;
+ if(locked){
+   glyph('lock',cx,594,mistText,1.1);
+   txt('先通過第 '+selected+' 關',cx,638,21,pearl)
+ }else{
+   sealButton('enterStage',stageLabel(),true,27);
+   if(duels[selected]){
+     const hot=hover==='freshStage';
+     txt('從本關起點重打',cx,684,19,hot?gold:pearl);
+     if(hot)rule(cx-100,701,200,gold)
+   }else if(times[selected])txt('最快通關   '+timecode(times[selected]),cx,680,18,parchment,500)
+ }
 }
 function endPanel(){
- const a=arena,v=state==='victory',p=state==='pause',sur=a.level<0;
- box(0,0,1280,720,'#01091e9e');
- rect(337,116,606,491,20,grad(116,607,'#133e57','#071d30','#041122'),gold,2);
- rect(345,124,590,475,15,null,'#99c1cd66');
- const intro=practiceIntro();
+ const a=arena,v=state==='victory',p=state==='pause',sur=a.level<0,intro=practiceIntro();
  const head=intro?(a.twins?'雙守衛':chapters[a.level].boss):p?'暫停':a.practice&&v?'練習完成':a.chain?(v?'連戰完成':'連戰結束'):v?(a.level===8?'旅程完成':'關卡完成'):(sur&&record?'新紀錄':'挑戰結束');
- deco(486,178,-1);deco(794,178);
- txt(head,640,178,43,gold,700,'center',0,serif);
- txt(a.chain?'第 '+(a.chain.index+1)+' 戰　'+roundTitle(a.chain.index):a.practice?(intro?(a.twins?'王宮　·　第二階段':chapters[a.level].name):a.claws?'龍爪練習':chapters[a.level].boss+'　·　練習'):sur?'無盡生存':chapters[a.level].name+'　·　'+chapters[a.level].boss,640,233,24,'#a1e6fa');
- if(!intro)txt('擊退 '+a.kills+' 隻　　'+timecode(a.clearTime??a.time),640,278,25,ice);
- rect(376,312,528,83,10,'#041528da','#99c5d251');
- if(a.chain){
-   txt('通過 '+a.chain.done+' / '+rounds.length+'　　最佳 '+relayBest,640,353,22,gold);
-
- }else if(a.practice){
-   txt(a.claws?'火龍　第二階段':(role?'近戰':'遠程')+'　·　'+skins[skin].name,640,338,21,gold);
-   txt(a.claws?'練習不影響闖關進度　·　按 N 調整震動':'練習不影響闖關進度',640,372,18,ice,500);
- }else if(v){
-   const skill=rewards[a.level];
-   if(skill){
-   drawPowerIcon(arts.indexOf(skill),420,353,57);
-   txt((firstClear?'學會 '+skill.name+'　·　碎片 +1':'已學會　'+skill.name)+'　 C 背包',671,337,21,gold);
-   txt(skill.detail,671,371,17,ice,500);
-   }else{
-     glint(425,353,6,gold);txt(firstClear?'太陽碎片 ＋1':'已取得太陽碎片',661,353,23,gold)
-   }
+ const sub=a.chain?'第 '+(a.chain.index+1)+' 戰　'+roundTitle(a.chain.index):
+   a.practice?(intro?(a.twins?'王宮　·　第二階段':chapters[a.level].name):a.claws?'龍爪練習':chapters[a.level].boss+'　·　練習'):
+   sur?'無盡生存':chapters[a.level].name+'　·　'+chapters[a.level].boss;
+ menuFrame(333,106,614,514);
+ pen.save();bevel(341,114,598,498,15);pen.clip();
+ sceneSlice(a.level,341,114,598,208);
+ box(341,114,598,210,grad(114,324,'#0411226e','#051323aa','#081a2b'));
+ pen.restore();
+ const titleColor=v||intro?parchment:state==='over'&&!record?'#ffccb0':pearl;
+ if(intro){
+   bossPortrait(a.level,640,196,67,age);
+   txt(head,640,295,35,titleColor,700,'center',0,serif);
+   titleFlanks(640,297,head.length*18+15,73);
+   txt(sub+'　·　'+(role?'近戰':'遠程')+'　·　'+skins[skin].name,640,348,21,pearl);
+   txt('練習不影響闖關進度',640,383,17,mistText,500)
  }else{
-   txt(sur?'生存紀錄　'+timecode(best):a.exit?'在出口按 W 結算':a.boss?'首領戰':('區域 '+(a.zone+1)+' / 3'),640,353,21,gold);
+   const special=v||sur&&record;
+   if(p){oval(640,152,21,21,'#061824ab',parchment);glyph('pause',640,152,parchment,.92)}
+   else if(special)sunSeal(640,152,27);
+   else{diamond(640,152,17,'#243040',parchment);glint(640,152,3.5,parchment)}
+   titleFlanks(640,152,33,85);
+   pen.save();pen.shadowColor='#000c1a';pen.shadowBlur=7;
+   txt(head,640,207,43,titleColor,700,'center',2,serif);
+   txt(sub,640,256,21,pearl,600,'center',2);pen.restore();
+   rule(384,282,512,'#ebcd87');
+   glyph('clock',488,315,mistText,.85);
+   digits(a.clearTime??a.time,570,315,24);
+   diamond(655,315,3,brass);
+   txt('擊退',710,315,18,mistText);txt(a.kills,775,315,25,pearl,700,'center',0,figures);
+   if(a.chain){
+     txt('通過 '+a.chain.done+' / '+rounds.length+'　　最佳 '+relayBest+' 戰',640,372,21,gold)
+   }else if(a.practice){
+     txt(a.claws?'火龍　第二階段':(role?'近戰':'遠程')+'　·　'+skins[skin].name,640,359,21,gold);
+     txt('練習不影響闖關進度',640,392,17,mistText,500)
+   }else if(v){
+     const skill=rewards[a.level];
+     if(skill){
+       drawPowerIcon(arts.indexOf(skill),405,373,51);
+       txt((firstClear?'學會 '+skill.name+'　·　碎片 +1':'已學會　'+skill.name)+'　 C 背包',665,357,20,gold);
+       txt(skill.detail,665,390,17,ice,500)
+     }else{
+       shard(533,373,15);txt(firstClear?'太陽碎片 ＋1':'已取得太陽碎片',663,373,22,gold)
+     }
+   }else txt(sur?'生存紀錄　'+timecode(best):a.exit?'在出口按 W 結算':a.boss?'首領戰':('區域 '+(a.zone+1)+' / 3'),640,373,21,gold);
  }
- wideButton('resume',retryLabel(),true);
- txt(sur||a.practice||a.chain?'返回首頁':'關卡地圖',523,545,22,hover==='back'?gold:ice);
- txt(altLabel(),757,545,22,hover==='alt'?gold:ice);
- glint(640,545,2.6,gold)
+ sealButton('resume',retryLabel(),true,28);
+ sealButton('back',sur||a.practice||a.chain?'返回首頁':'關卡地圖',false,21);
+ sealButton('alt',altLabel(),false,21);
 }

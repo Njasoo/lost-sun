@@ -45,49 +45,76 @@ function costumeButtons(){
  });
  document.body.classList.toggle('choosing',w)
 }
-function hanger(){
- const h=hover==='wardrobe';
- rect(984,24,131,50,25,h?'#123e61':'#041327e6',h?gold:'#aadcf6ad',1.6);
- const c=skins[skin].a;
- path('M1012 42 C1012 35 1021 35 1021 42 C1021 46 1016 45 1016 48 L1030 56 Q1033 59 1029 60 H1003 Q1000 60 1002 56 L1016 48',null,c,2.3);
- txt('造型',1070,49,21,h?gold:ice)
+// Arched windows frame the animated outfit previews. Art is cached by outfit,
+// never by animation time. Choosing an outfit does not equip it until apply.
+function lookArch(x,y,w,h){
+ const r=71,cx=x+w/2;
+ pen.beginPath();pen.moveTo(x,y+h-15);pen.lineTo(x,y+r);
+ pen.bezierCurveTo(x,y+6,cx-47,y+26,cx,y);
+ pen.bezierCurveTo(cx+47,y+26,x+w,y+6,x+w,y+r);
+ pen.lineTo(x+w,y+h-15);pen.lineTo(x+w-15,y+h);pen.lineTo(x+15,y+h);pen.closePath()
+}
+function outfitWindow(id,w,h){
+ const tint=skins[id].a,level=[0,1,2,6][id];
+ return uiSheet('costume'+id,w,h,0,()=>{
+   lookArch(3,4,w-6,h-7);pen.clip();
+   sceneSlice(level,0,0,w,h,.5);
+   box(0,0,w,h,grad(0,h,'#03162965','#06122814','#04142726','#020b18ad','#010d1afc'));
+   const x=w/2,y=151;
+   halo(x,y,143,tint+'75');
+   pen.save();pen.translate(x,y);
+   for(let j=0;j<36;j++){
+     pen.rotate(TAU/36);
+     path(j%3?'M-1 -98L0 -104L1 -98Z':'M-2 -98L0 -112L2 -98Z','#ffecbcad')
+   }
+   oval(0,0,95,95,null,'#ffeda6ad',1.1);
+   oval(0,0,90,90,null,'#fff7cb78');
+   pen.restore();
+   oval(x,249,99,12,'#010917ad',tint+'97',1.2);
+   oval(x,248,74,7,'#06162aa8',tint+'90',1.3);
+   rule(x-175,269,350,tint);
+   box(0,270,w,84,grad(270,354,'#04132447','#03101cee'))
+ })
 }
 function wardrobe(){
- box(0,0,1280,720,'#000c1bc7');
- rect(147,54,986,608,27,grad(54,662,'#123348','#051726','#040e1b'),'#e7c989',1.6);
- rect(155,62,970,592,21,null,'#a9cfe64f');
- deco(508,104,-1);deco(772,104);
- txt(role?'近戰造型':'遠程造型',640,105,39,'#ffe1ac',700,'center',0,serif);
- path('M1074 91 L1094 111 M1074 111 L1094 91',null,hover==='cancel'?gold:ice,2.6);
- wardrobes[role].forEach((i,j)=>{
-   const s=skins[i],selected=i===choice,hot=hover==='s'+i,x=218+j*434,cx=x+205;
-   const c=s.a,accent=selected?gold:hot?ice:c;
-   const img=[sky,moon,eclipse,wood][i],h=i===3?img.height/2:img.height;
-   pen.save();pen.beginPath();pen.roundRect(x,154,410,348,17);pen.clip();
-   pen.drawImage(img,(img.width-h*1.32)/2,0,h*1.32,h,x,154,410,311);
-   box(x,154,410,348,grad(154,494,'#011125ba','#01101c45','#04102095','#010c1afc','#010c19'));
-   halo(cx,302,132,c+(selected?'a0':'65'));
-   oval(cx,292,99,99,'#02112430',accent+'81',1.1);
-   oval(cx,292,94,94,null,accent+'45',1);
-   for(let j=0;j<10;j++){
-     const k=(j*.618+age*.102)%1;
-     glint(cx+Math.sin(5.3*j+age*.3)*110,408-k*210,2.4*Math.sin(k*Math.PI),c);
-   }
-   oval(cx,399,90,12,'#011122b2');oval(cx,399,70,7,null,c+'8a',1.3);
-   drawHero(cx+[2,19,-14,4][i],400,1,selected?6.48:6.22,'idle',0,(age+i*.6)%4>3.85,0,1,i);
-   txt(s.name,cx,441,28,selected?gold:ice,700,'center',0,serif);
-   txt(weaponNames[i],cx,477,18,c,600);
+ menuFrame(147,54,986,608);
+ const list=wardrobes[role],t=motionPreference.matches?0:age;
+ titleFlanks(640,105,96,95);
+ txt(role?'近戰造型':'遠程造型',640,103,36,parchment,700,'center',0,serif);
+ closeIcon('cancel');
+ list.forEach(i=>{
+   const s=skins[i],id='s'+i,on=i===choice,hot=hover===id;
+   const {x,y,w,h}=ui[id],cx=x+w/2,accent=on?parchment:hot?pearl:'#92aeb2';
+   pen.save();
+   if(!on&&!hot)pen.globalAlpha=.70;
+   paint(outfitWindow(i,w,h),x,y);
    pen.restore();
-   rect(x,154,410,348,17,null,selected?gold:hot?ice:c+'80',selected?2.8:1.3);
-   if(selected)rect(x+6,160,398,336,13,null,gold+'66');
-   if(skin===i){
-     rect(x+14,168,70,26,13,'#041729db',c,1);txt('使用中',x+49,181,15,ice)
+   pen.save();lookArch(x+3,y+4,w-6,h-7);pen.clip();
+   for(let n=0;n<14;n++){
+     const k=(n*.618+t*.096)%1;
+     glint(cx+Math.sin(5.3*n+t*.3)*133,389-k*182,1.9*Math.sin(k*Math.PI),s.a)
    }
-   if(selected){
-     oval(x+382,182,13,13,gold);
-     path('M'+(x+376)+' 182 l4 4 8 -9',null,ink,2.5)
+   drawHero(cx+[4,15,-14,4][i],402,1,on?6.45:6.08,'idle',0,(age+i*.6)%4>3.85,0,1,i);
+   txt(s.name,cx,446,27,on?parchment:pearl,700,'center',0,serif);
+   txt(weaponNames[i],cx,480,18,s.a,600);
+   if(skin===i){
+     pane(x+22,y+55,79,29,7,'#061423e5',s.a);
+     txt('使用中',x+61,y+69,16,pearl)
+   }
+   if(on){
+     diamond(x+w-47,y+69,16,parchment,ink,1.5);
+     glyph('check',x+w-47,y+69,ink,.91)
+   }
+   pen.restore();
+   lookArch(x+3,y+4,w-6,h-7);pen.strokeStyle=accent;pen.lineWidth=on?2.5:1.3;pen.stroke();
+   if(on){
+     lookArch(x+9,y+11,w-18,h-20);pen.strokeStyle='#ffebaa90';pen.lineWidth=1;pen.stroke();
+     diamond(cx,y+5,7,ink,parchment,1.5);glint(cx,y+5,1.3,parchment)
    }
  });
-
- primary('apply','套用造型')
+ sealButton('apply','套用造型',true,26);
+ if(!touch){
+   keycap('A',280,581);keycap('D',317,581);txt('切換',373,581,18,mistText);
+   keycap('Esc',905,581,52);txt('取消',977,581,18,mistText)
+ }
 }

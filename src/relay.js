@@ -64,16 +64,16 @@ function relayHUD(a){
     const seq=rounds[c.index];
     for(let i=0;i<2;i++){
       const b=a.enemies.find(e=>e.lane===i),x=363+i*280,clr=chapters[seq[i]].color;
-      rect(x,19,273,59,14,'#031427f2',b?clr:'#446581',1.4);
+      battleStrip.panel('pair'+i,x,17,273,61,b?clr:'#627986');
       txt(chapters[seq[i]].boss,x+18,40,20,b?ice:'#8aa5b5',700,'left');
       txt(b?b.hp+' / '+b.maxHp:'擊破',x+255,40,18,b?gold:'#8aa5b5',600,'right');
-      rect(x+17,57,239,9,4,'#372432');
-      if(b)rect(x+17,57,239*b.hp/b.maxHp,9,4,clr)
+      pane(x+17,57,239,9,3,'#372432');
+      if(b)pane(x+17,57,239*b.hp/b.maxHp,9,Math.min(3,119*b.hp/b.maxHp),clr)
     }
   }
   if(c.rest){
     const next=c.done;
-    rect(417,169,446,82,18,'#021627ea','#e1c390',1.3);
+    battleStrip.panel('nextRound',417,169,446,82,'#e1c390');
     txt('連戰　'+(next+1)+' / '+rounds.length,640,191,18,gold);
     txt(roundTitle(next),640,225,28,ice,700,'center',0,serif);
   }

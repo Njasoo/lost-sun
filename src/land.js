@@ -9,7 +9,8 @@ const {prepareLand,battleLand}=(()=>{
   ];
   const P=path,O=oval,H=halo,S=glint,G=grad;
   const tracks=new WeakMap();
-  let active=null,sources=[];
+  let sources=[];
+  const terrain=new Map();
   function joint(x,y,a,sx,sy,fn){
     pen.save();pen.translate(x,y);pen.rotate(a);pen.scale(sx,sy);fn();pen.restore();
   }
@@ -208,15 +209,22 @@ const {prepareLand,battleLand}=(()=>{
     const light=layer(192,192,()=>H(96,96,96,c.flash+'90'));
     return {c,index:i,ledge,ruins,markers,clumps,hanging,plants,air,mote,petal,light};
   }
-  function prepareLand(images){
-    sources=images;active=null;
+  function prepareLand(images=sources){
+    sources=images;terrain.clear();
+    // Nine regions share just three sets of geometry. Only the visible
+    // theme is kept on small devices. No level or visit-specific cache.
+    if(!lightweightArt())for(let i=0;i<3;i++)terrain.set(i,build(i))
   }
   function battleLand(a){
 
     const level=a.level,i=[0,1,2,0,0,2,0,1,1][level]??-1,t=a.time,p=a.player,cam=a.cam||0;
-    if(i<0){active=null;return scenery(t)}
-    if(active?.index!==i||!current(active.ledge))active=build(i);
-    const L=active,c=L.c;
+    if(i<0)return scenery(t,sources[0]);
+    let L=terrain.get(i);
+    if(!current(L?.ledge)){
+      if(lightweightArt())terrain.clear();
+      terrain.set(i,L=build(i))
+    }
+    const c=L.c;
     const px=p.x-cam,look=px-640,lift=clamp((620-p.y)/330,0,1);
     const far=cam*.063+look*.035+38,mid=cam*.51+look*.08+106;
     const near=cam*.87+look*.132,front=cam*.94+look*.16;
@@ -235,7 +243,7 @@ const {prepareLand,battleLand}=(()=>{
     // Crop from the decoded source. Never rely on a canvas copy for clearing.
     const image=sources[level],slices=level<3?1:level<6?3:2;
     const row=level<3?0:level<6?level-3:level===8?1:0;
-    const sx=image.naturalWidth/1512,sy=image.naturalHeight/(720*slices);
+    const sx=(image.naturalWidth||image.width)/1512,sy=(image.naturalHeight||image.height)/(720*slices);
     pen.drawImage(image,far*sx,(720*row+10-lift*6)*sy,1280*sx,620*sy,0,0,1280,620);
     if(level>=3){
       const wash=['#2964b0','#016b91','#c03f24','#dbbe72','#708dd6','#df9556'][level-3];
@@ -308,4 +316,3 @@ const {prepareLand,battleLand}=(()=>{
   }
   return {prepareLand,battleLand};
 })();
-

@@ -30,6 +30,12 @@ const mistFauna=(()=>{
       Q7 -5 2 12Z`,'#221438');
     path(`M4 -6 Q8 ${elbow+5} 16 ${elbow+1} Q27 ${elbow-1} 34 ${tip}`,null,'#f4b7ff',1.2);
     path(`M17 ${elbow+4} Q22 ${tip-4} 29 ${tip-2} Q23 ${tip-2} 24 0Z`,'#c476ef');
+    engrave(shape,()=>{
+      incise('M3 6Q9 -9 15 -10M17 -14Q18 -6 27 2M10 8Q15 7 16 3M19 0Q21 -3 25 -1','#ba61c6',.85);
+      path('M5 5L11 -5L11 2L13 4L6 9Z',grad(-6,9,'#efacfe','#69269d'));
+      for(const [x,y] of [[8,1],[10,-3],[20,-6],[23,-3],[12,6]])fleck(x,y,.79,'#fed7ff')
+    });
+    rivet(16,elbow,1.58);
     pen.restore();
   }
   function bat(a){
@@ -53,7 +59,7 @@ const mistFauna=(()=>{
       oval(x+.5,1,r*.64,3.2,'#fff3ff');
     }
     path('M0 7 Q3 9 7 7 L6 10 L5 8 L2 8 L1 10Z','#fff0fd');
-    glint(3,-8,1.3,'#ffe8ff');
+    printPart('batMask',mistBat,-23,-25,46,40,2);
   }
   function jelly(a){
     const w=Math.sin(a),u=Math.cos(a);
@@ -65,7 +71,7 @@ const mistFauna=(()=>{
       const cord=`M${x} 2 C${x+4*i-d} 15 ${ex-12} 18 ${ex} ${ey}`;
       path(cord,null,wine,3.8);
       path(cord,null,i%2?'#ff729f':'#ffbdd1',1.8);
-      oval(ex,ey,2,2.7,'#ffafc9',wine,1);
+      oval(ex,ey,2,2.7,'#ffafc9',wine,1);glint(ex,ey-.48,.68,'#fffabc');
     }
     for(const d of [-1,1]){
       pen.save();pen.scale(d,1);
@@ -88,7 +94,7 @@ const mistFauna=(()=>{
     path('M-21 0 Q-15 5 -9 0 Q-4 4 4 -2 Q10 3 14 0 Q19 5 22 1',null,'#ffdeb4',1.65);
     path('M-14 -12 Q-9 -19 0 -19 Q-6 -17 -8 -13Z','#fff2f3');
     oval(12,-10,1.7,1.4,'#ffdee0');oval(-15,-8,1.3,1.1,'#fff5ed');
-    glint(3,-8,1.85,'#fff7c4');
+    printPart('jellyCap',sorbetJelly,-25,-25,50,45,2);
   }
   function drawEnemy(kind,x,y,face,t,charge=0,alpha=1){
     const purple=kind==='bat',q=clamp(charge,0,1);
@@ -167,4 +173,3 @@ const mistFauna=(()=>{
   return {drawEnemy,spell};
 })();
 const {drawEnemy,spell}=mistFauna;
-

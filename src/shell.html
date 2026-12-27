@@ -2,24 +2,68 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#101a36">
+<meta name="theme-color" content="#071521">
 <title>失落的太陽</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#0b132a}
+:root{color-scheme:dark;font-family:"Microsoft JhengHei",system-ui,sans-serif;background:#0b132a}
 body{margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;height:100vh;height:100dvh;display:grid;place-items:center;
 background:#020b14 radial-gradient(ellipse,#09324c,#020911 83%)}
 main{width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;box-shadow:0 0 64px #030818b0,0 0 0 4px #0a1022;overflow:hidden;background:#03182b}
 canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 button{font:inherit;position:absolute;background:transparent;color:transparent;border:0;padding:0;touch-action:none;cursor:pointer}
-button:focus-visible{outline:3px dashed white;outline-offset:-4px}
-#load{position:absolute;inset:0;display:grid;place-items:center;background:#051725;color:#ffdda1;font-size:20px;z-index:12}#load[hidden],canvas[hidden]{display:none}button{z-index:2}</style>
+button:focus-visible{outline:2px solid #fff3c7;outline-offset:-3px}
+button{z-index:2}
+#load{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;background:#051725;color:#f8dd9b;font-size:clamp(13px,min(1.7vw,3vh),24px);z-index:12}
+#load[hidden],canvas[hidden]{display:none}
+#sunset{position:absolute;inset:0;width:100%;height:100%;opacity:.52;object-fit:cover;z-index:-2}
+#load:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#020913de,#03112144 66%)}
+#readout{position:absolute;left:7%;top:49%;transform:translateY(-50%);text-align:left}
+#readout strong{font:700 2.9em "Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.08em;color:#fff5cf}
+#readout span{font-size:.84em;letter-spacing:.2em}
+progress{display:block;width:100%;height:3px;margin:1.5em 0 1em;accent-color:#ffe09c;appearance:none;border:none;background:#8bb7b942}
+progress::-webkit-progress-bar{background:#8bb7b942}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#bc8a49,#fff2b4);box-shadow:0 0 10px #ffba5099}
+progress::-moz-progress-bar{background:#ffe09c}
+</style>
 <main aria-label="失落的太陽">
 <canvas width="1280" height="720" aria-label="用 A 和 D 左右移動，按住 J 攻擊，K 跳躍，空中再按 K 二段跳，L 水平衝刺。近戰在空中按 S 或下方向鍵加 J 下劈，命中反彈。C 背包可選被動，U I O 施放技能。Q 連戰。通關後在出口按 W 結算。Esc 暫停。"></canvas>
+<div id="load" role="status">
+  <div id="readout"><strong>失落的太陽</strong><progress id="assets" max="18" value="0" aria-label="已讀取的素材"></progress><span id="loadStep">正在讀取素材…</span></div>
+  <img id="sunset" alt="" src="data:image/webp;base64,{{art/dusk.webp}}">
+</div>
 </main>
-<div id="load" role="status">正在載入失落的太陽…</div>
+<script>
+'use strict';
+// Read one embedded file at a time. The loader counts parsed assets, not time.
+const dusk=document.getElementById('sunset'),assetProgress=document.getElementById('assets');
+assetProgress.value=1;
+function artSource(data){
+ const img=new Image();img.decoding='async';img.src=data;assetProgress.value++;return img
+}
+const scores=[];
+function scoreSource(data){scores.push(data);assetProgress.value++}
+</script>
 <script>{{PIXI}}
 </script>
+<script>const sky=artSource('data:image/webp;base64,{{art/sky.webp}}')</script>
+<script>const moon=artSource('data:image/webp;base64,{{art/moon.webp}}')</script>
+<script>const eclipse=artSource('data:image/webp;base64,{{art/eclipse.webp}}')</script>
+<script>const beyond=artSource('data:image/webp;base64,{{art/beyond.webp}}')</script>
+<script>const wood=artSource('data:image/webp;base64,{{art/wood.webp}}')</script>
+<script>const spire=artSource('data:image/webp;base64,{{art/spire.webp}}')</script>
+<script>const temple=artSource('data:image/webp;base64,{{art/temple.webp}}')</script>
+<script>const chart=artSource('data:image/webp;base64,{{art/chart.webp}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-01.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-02.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-03.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-04.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-05.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-06.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-07.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-08.mp3}}')</script>
+<script>scoreSource('data:audio/mpeg;base64,{{music/stage-09.mp3}}')</script>
+<script>document.getElementById('loadStep').textContent='正在準備畫面…'</script>
 <script>
 /* 《失落的太陽》使用 PixiJS 與 WebGL 繪製場景和角色，Canvas 2D 處理介面、局部紋理及相容模式，場景使用 ImageGen 背景圖，配樂節選自本專案六首 Sound 原創錄音。
 Background / work/cave.png
@@ -30,14 +74,6 @@ Landscape 16:9 environment background plate for an original hand-illustrated 2D 
 Landscape 16:9 environment background plate for an original hand-illustrated 2D fantasy side scrolling video game. Full-bleed. Inked picture book aesthetic. Detailed atmospheric layers of gouache and sharp curving inkwork on the foreground silhouettes, magical ancient underground world. Side view from across a lake. Composition of lower 1/5 horizontal sheet of glistening water, misty clear bright open space in middle two thirds for avatars; overarching silhouettes framing extreme left and right and top only. No characters, no UI, no words, no floor or platforms. A breathtaking ancient ruined citadel on an enormous dragon-shaped volcanic ridge inside a vast flaming cavern. A massive orange ring eclipse in upper left over jagged distant mountain peaks. Broad waterfalls of golden lava far left and right. Sunset gold light filters into amber mist, silhouettes of impossibly tall ancient gothic towers and arches on either side. Curving dark obsidian spiky rock and scorched tree silhouettes with fine carved-looking ink edges frame the edges. Molten gold reflections in still water below. Fiery copper red, warm luminous pale apricot in the center, deep dark burgundy and black around edges. Exceptional atmosphere.
  */
 'use strict';
-const sky=new Image(),moon=new Image(),eclipse=new Image();
-moon.src='data:image/png;base64,{{art/moon.png}}';
-eclipse.src='data:image/png;base64,{{art/eclipse.png}}';
-sky.src='data:image/png;base64,{{art/sky.png}}';
-
-const [beyond,wood,spire,temple,chart]=['data:image/png;base64,{{art/beyond.png}}','data:image/webp;base64,{{art/wood.webp}}','data:image/webp;base64,{{art/spire.webp}}','data:image/webp;base64,{{art/temple.webp}}','data:image/webp;base64,{{art/chart.webp}}'].map(src=>{const img=new Image();img.src=src;return img});
-const scores=["data:audio/mpeg;base64,{{music/stage-01.mp3}}","data:audio/mpeg;base64,{{music/stage-02.mp3}}","data:audio/mpeg;base64,{{music/stage-03.mp3}}","data:audio/mpeg;base64,{{music/stage-04.mp3}}","data:audio/mpeg;base64,{{music/stage-05.mp3}}","data:audio/mpeg;base64,{{music/stage-06.mp3}}","data:audio/mpeg;base64,{{music/stage-07.mp3}}","data:audio/mpeg;base64,{{music/stage-08.mp3}}","data:audio/mpeg;base64,{{music/stage-09.mp3}}"];
-
 {{GAME}}
 </script>
 </html>

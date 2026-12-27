@@ -92,7 +92,10 @@ function drawAppendage(n){
    for(let i=0;i<4;i++){
      pen.save();pen.translate(-4,i*5);pen.rotate(.16*i);pen.scale(1-i*.11,1-i*.1);
      P('M0 -7Q-28 -10 -40 -30Q-45 -7 -10 -2L0 0Z',g(-30,0,'#fff7b0','#f6ab41','#8a4330'));
-     P('M-35 -21L-21 -11L-34 -16Z',ice,null);pen.restore()
+     P('M-35 -21L-21 -11L-34 -16Z',ice,null);
+     incise('M-39 -25Q-39 -14 -21 -7M-30 -12L-27 -10','#fff8cf',.93);
+     incise('M-31 -13L-21 -8L-23 -11M-34 -20L-31 -17','#984920',.88);
+     rivet(-18,-7.7,1.15);pen.restore()
    }break;
  case 12:
    for(let j=0;j<3;j++){pen.save();pen.translate(-11,j*5-4);pen.rotate(-.75+j*.51);crestLeaf(0,0,0,1.31,'#47d98e');pen.restore()}
@@ -118,6 +121,7 @@ function drawAppendage(n){
      P('M0 -45L-1 -28L-8 -19L1 -24L6 -21Z','#fff6ad',null);gemInlay(0,-24,4,'#fc965a')
    }
  }
+ wingChase(n)
 }
 function drawCreature(n){
  const P=(s,f,line=ink,w=1.75)=>path(s,f,line,w),g=grad;
@@ -139,7 +143,10 @@ function drawCreature(n){
      for(const d of [-1,0,1]){
        pen.save();pen.translate(d*(11-2*row),row*8-1);pen.rotate(-d*.26);
        P('M-8 -5Q-11 5 0 12Q10 7 8 -5Z',g(-5,12,'#744037','#dc8141','#fff29d'));
-       P('M-6 1L0 9L5 2L0 6Z','#ffd05b',null);pen.restore()
+       P('M-6 1L0 9L5 2L0 6Z','#ffd05b',null);
+       P('M-7 0L0 3L6 -.5L3 5L0 7L-3 5Z',g(-1,8,'#964028','#e68235','#ffd572'),'#613225',.73);
+       incise('M-6 3L0 10L6 3M-2 3L0 5L4 2','#fff3ae',.94);
+       fleck(-2,4,1,'#fff1ab');pen.restore()
      }
    }
    P('M-21 -10L-15 -18H14L21 -11L14 5Q0 10 -15 5Z',night);
@@ -164,25 +171,12 @@ function drawCreature(n){
      P('M0 15Q-8 18 -24 11Q-21 21 -6 23L0 30Z',jade);
      P('M-10 13L-21 -3L-17 7Z',ice,null)
    });gemInlay(0,15,5,'#ff5370');break;
- case 4:
-   P('M-33 12L-30 -7L-39 -15L-24 -16L-31 -26L-6 -20L-10 -32L11 -19L26 -23L23 -11L37 2L33 13L21 17L11 25L6 17L-12 18L-20 25L-28 24L-24 19Z',g(-31,23,'#fff280','#ff7938','#a8272a','#441537'));
-   P('M-21 -24L-14 -13L-5 -9L-13 -2L-23 -6L-19 -11L-26 -15L-12 -13Z',flame,null);
-   P('M-3 -10L20 -4Q20 12 5 9L9 3Z',night);
-   P('M3 -6L17 -2L14 5L10 4Z',flame,null);glint(12,0,2.5,ice);
-   P('M22 2L35 4L31 12L14 13L6 10L23 9Z','#ffb853');rivet(29,5);
-   P('M-29 0L-22 12L-9 10L-15 17L-20 16',null,'#f87836',2);break;
+ case 4: cinderNewt();break;
  case 5:
    P('M0 -29C25 -15 31 24 0 26C-30 24 -25 -14 0 -29Z',g(-29,24,'#ff6137','#40162f','#181731','#5e1f3c'));
    P('M-17 -10L-6 -4L-10 4L0 11L12 3L9 -4L18 -7L12 5L3 11L2 22L-1 16L-14 6L-11 0Z M-5 -25L5 -13L-5 -8L0 -14Z',flame,'#ff5223',1);
    gemInlay(0,0,6,'#ff721c');halo(0,1,16,'#ff6b2998');break;
- case 6:
-   P('M-32 7L-20 -2L-29 -5L-15 -12L-19 -33L-4 -22L4 -20L19 -30L16 -14L26 -5L38 -1L32 12L15 15L-1 26L-5 16L-20 23L-14 12Z',snow);
-   P('M-15 -28L-5 -17L-10 -10Z M8 -17L15 -24L13 -15Z',night,null);
-   P('M-22 4L-9 -8L-12 -1L0 -9L-7 5L1 2L-6 12L-8 7Z','#ecffff',null);
-   P('M0 -9Q15 -3 22 -5L14 5L11 1L5 0Z',night);
-   P('M6 -5L17 -3L13 0Z',opal,null);
-   P('M16 3L30 -2L38 0L31 10L10 11Z',ice);P('M29 -2L38 -1L34 4Z',ink);
-   gemInlay(-6,14,4,'#469ef8');break;
+ case 6: rimePup();break;
  case 7:
    P('M-44 13L-18 4L-40 0L-11 -5L5 -17L-7 -29L11 -25L9 -31Q30 -27 29 -6L35 4L22 16L-1 23L-11 18L-35 24L-23 15Z',snow);
    P('M-16 9Q7 -8 27 -9Q18 23 -12 14L-3 10Z','#2b478b');
@@ -203,13 +197,7 @@ function drawCreature(n){
      P('M-4 -23Q-13 -12 -9 0',null,'#c3fffd',1);
    });P('M-23 2Q-6 -7 22 2Q0 22 -23 2Z',night,opal,1.3);
    coldEyes(0,4,7,'#6ffff0',true);glint(-9,-18,4,ice);gemInlay(0,-10,4,'#ff9edb');break;
- case 10:
-   P('M-16 -19H14L19 14L25 24H10L5 18H-7L-11 25H-25L-16 7Z',night);
-   P('M-18 -3L-22 -20L-14 -29L-21 -35L2 -33Q20 -34 23 -14H6L8 0L1 5L-3 -11L-9 -9L-9 2Z',brass);
-   P('M-18 -19Q-7 -25 15 -23M-12 -10L-15 -16L16 -19',null,'#fff49e',1.4);
-   P('M9 -8L20 -12L16 -5Z',flame,null);
-   P('M-33 0L-16 -12L1 -1Q4 19 -15 28Q-33 19 -33 0Z',brass);
-   P('M-28 3L-16 -6L-3 2L-16 22Z','#2e334a');gemInlay(-16,7,7,'#ffe470');break;
+ case 10: shieldPage();break;
  case 11:
    P('M-9 -16H9L8 19L0 38L-8 20Z',snow);
    P('M0 -14L7 -11L5 17L0 32Z','#335594',null);
@@ -239,13 +227,11 @@ function drawCreature(n){
  case 16:case 17:
    oval(0,0,26,26,n===16?'#7d2327':night,ink,2);
    oval(0,0,23,23,null,flame,1.7);
-   for(let j=0;j<12;j++){
+   if(n===17)for(let j=0;j<12;j++){
      pen.rotate(TAU/12);
-     if(n===16)P('M0 -22L3 -14L0 -10L-2 -17Z',flame,null);
-     else if(j%3===0)gemInlay(0,-17,4,'#fa8043');
+     if(j%3===0)gemInlay(0,-17,4,'#fa8043');
      else box(-.8,-21,1.6,5,gold)
    }
-   if(n===16){oval(0,0,13,13,flame);halo(0,0,26,'#ffcc42bd');glint(0,0,9,ice)}
-   else{oval(0,0,11,11,null,'#bf6b38',1);P('M-15 16L-3 -4L15 -17L4 4Z',brass);rivet(0,0,3)}
  }
+ polishLocal(n)
 }

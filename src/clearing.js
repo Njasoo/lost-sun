@@ -57,8 +57,9 @@ function drawGate(a){
 }
 function gateLabel(a){
   if(!nearGate(a))return;
-  rect(1030,375,140,46,22,'#03172bec',gold,1.6);
-  txt(touch?'點此結算':'W　結算',1100,398,20,gold);
+  pane(1024,375,152,46,10,'#061523f5',parchment,1.4);
+  if(!touch)keycap('W',1065,398,30,27,parchment);
+  txt(touch?'點此結算':'結算',touch?1100:1122,398,20,parchment);
 }
 function drawFinish(a){
   const {e,t,span}=a.ending,u=t/span,c=chapters[e.variant].color,giant=e.phaseAt!=null;

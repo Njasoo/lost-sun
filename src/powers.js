@@ -161,7 +161,7 @@ class Powers {
     sfx.play('strike');return true
   }
   bladeDraw(a){
-    this.effects.forEach((fx,i)=>{if(fx)bladeSpell(a,i,fx)});
+    if(this.effects[2])bladeSpell(a,2,this.effects[2]);
     if(a.time<this.riposteUntil){
       pen.save();pen.translate(a.player.x,a.player.y-39);pen.rotate(a.time*4);
       const k=(a.time-this.riposteUntil+3)/.26;
@@ -267,6 +267,15 @@ class Powers {
     this.effects[i]={x,y,age:0,duration:[.36,.8,4,1.6,4][i]};
     if(typeof sfx!=='undefined')sfx.play(['starfall','frost','dash','frost','double'][i]);
   }
+  // Wide effects sit behind actors and red telegraphs. Local shields and
+  // travelling stars render after the enemies, just behind the player.
+  drawArea(a){
+    if(this.role){
+      for(const i of [0,1,3,4])if(this.effects[i])bladeSpell(a,i,this.effects[i]);
+      return
+    }
+    if(this.effects[1])this.drawFrost(this.effects[1])
+  }
   draw(a){
     if(this.role){this.bladeDraw(a);return}
     for(const i of [3,4])if(this.effects[i])rangedWard(a,i,this.effects[i]);
@@ -275,60 +284,32 @@ class Powers {
     pen.save();pen.lineJoin=pen.lineCap='round';
     if(anchor)drawAnchor(anchor);
     if(frost){
-      this.drawFrost(frost);
       pen.save();pen.translate(a.player.x,a.player.y-37);
       this.drawWard(frost);
       pen.restore();
     }
-    if(launch){
-      const k=launch.age/launch.duration;
-      pen.save();pen.translate(launch.x,launch.y);pen.globalAlpha*=1-k;
-      if(skins[skin].id===5){pen.rotate(k*3);shuriken(0,2+1.5*k)}
-      else oval(0,0,36+k*54,19+k*24,null,'#ffe7a6',2.4);
-      for(let i=0;i<10;i++){
-        pen.rotate(TAU/10);
-        glint(0,50+55*k,1.3+(i%2),'#fff8be');
-      }
-      pen.restore();
-    }
+    if(launch)spellFan(launch,skins[skin].id===5);
     for(const s of this.stars)this.drawStar(s);
     pen.restore();
   }
   static star(r){
     pen.save();pen.scale(r/12,r/12);
-    path('M0 -13 L3 -5 L9 -7 L6 -1 L13 1 L5 4 L6 10 L0 6 L-6 10 L-5 4 L-13 1 L-6 -1 L-9 -7 L-3 -5Z',
-      grad(-13,10,'#fffce3','#ffdc62','#ff9347'),'#803450',1.5);
-    path('M0 -11 L2 -3 L11 1 L2 2 L0 6 L-2 2 L-11 1 L-2 -3Z','#fffddf');
-    path('M0 -4 L3 0 L0 4 L-3 0Z','#ffffff');pen.restore();
+    printPart('sun-dart',sunDart,-17,-18,34,34,3);
+    pen.restore()
   }
   static flake(r){
     pen.save();pen.scale(r/16,r/16);
-    for(let j=0;j<6;j++){
-      pen.rotate(TAU/6);
-      path('M0 -17 L2.1 -12 L0 -3 L-2.1 -12Z','#8ddfff','#104e9b',1.15);
-      path('M-4 -12 L0 -8 L4 -12 M0 -15 V-3',null,'#e3ffff',1.95);
-    }
-    path('M0 -6 L5 -3 V3 L0 6 L-5 3 V-3Z','#55bfff','#e4ffff',1.6);
-    glint(0,0,1.35,'#ffffff');pen.restore();
+    printPart('frost',frostSigil,-20,-20,40,40,3);
+    pen.restore()
   }
   drawStar(s){
-    const list=s.trail,ninja=skins[skin].id===5;
-    pen.save();
-    if(list.length>1){
-      const start=list[0],g=pen.createLinearGradient(start.x,start.y,s.x,s.y);
-      g.addColorStop(0,ninja?'#765be700':'#ffac4500');g.addColorStop(.62,ninja?'#be66f0c7':'#ff914ec7');g.addColorStop(1,ninja?'#fbdaff':'#fff58a');
-      pen.beginPath();pen.moveTo(start.x,start.y);
-      for(let i=1;i<list.length;i++)pen.lineTo(list[i].x,list[i].y);
-      pen.lineTo(s.x,s.y);pen.strokeStyle=g;pen.lineWidth=8;pen.stroke();
-      pen.lineWidth=2.6;pen.strokeStyle='#fffac794';pen.stroke();
-      const p=list[Math.floor(list.length*.33)];
-      glint(p.x+Math.sin(s.phase)*7,p.y+Math.cos(s.phase)*8,1.35,'#fffad3');
-    }
+    const ninja=skins[skin].id===5;
+    pen.save();cometTrail(s,ninja);
     pen.translate(s.x,s.y);
     if(s.echo){
       halo(0,0,48,'#ac70ffdc');oval(0,0,21,21,null,'#dfdaff',2);
       glint(0,0,6,'#f4edff');
-    }else halo(0,0,32,'#ffae27dc');
+    }else halo(0,0,32,ninja?'#a98affce':'#ffae27dc');
     pen.rotate(s.phase+s.age*5);
     if(ninja)shuriken(s.age*19,.9);else Powers.star(13+1.5*Math.sin(17*s.age+s.phase));
     pen.restore();
@@ -350,9 +331,7 @@ class Powers {
       pen.rotate(TAU/12);pen.save();pen.translate(0,-r);
       const z=r/350*(1-.45*k);
       pen.scale(z,z);
-      path('M-68 6 Q-23 3 -13 -7 L-8 -4 L0 -31 L8 -4 L13 -7 Q23 2 68 6 Q30 3 14 10 L0 20 L-14 10 Q-30 3 -68 6Z',
-        grad(-31,20,'#f3ffff','#5af0ff','#326aeb'),'#0e528e',1.4);
-      path('M0 -29 V16 L-6 0Z M10 1 L36 4 L10 5Z M-10 1 L-36 4 L-10 5Z','#eaffff');
+      printPart('ice-spire',()=>stormPoint(false),-88,-38,176,72,1.5);
       pen.restore();
       pen.save();pen.rotate(TAU/24);pen.translate(0,-r*.97);pen.rotate(-k*2);
       Powers.flake(13*r/350);pen.restore();
@@ -378,4 +357,3 @@ class Powers {
     pen.restore();
   }
 }
-
