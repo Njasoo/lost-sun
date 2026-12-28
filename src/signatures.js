@@ -1,5 +1,7 @@
 // Once per pattern one special turn replaces a volley. State lives on the
 // caster, so a new duel, a checkpoint retry and a paired fight start clean.
+// The second beat has its own warning and can hit independently of the bash.
+const guardTurn=.26,guardSweep=1.19,guardEnd=1.56,guardFloor=504;
 function startSignature(a,e,n){
   if(a.pair)return false;
   const l=e.variant,hard=e.phase===2,p=a.player;
@@ -18,7 +20,7 @@ function startSignature(a,e,n){
     init('rush',{dir:d,iceX:a.cam+640+352*d,iceY:n%6===0?390:552,
       lane:p.y<506?390:552,aim:hard?.88:1.08,warn:hard?.62:.76,span:hard?.57:.70});
   }else if(l===5&&n%3===0){
-    init('guard',{dir:p.x<e.x?-1:1,lock:.52,slam:hard?2.62:3.1,wind:.71,blocks:0,flash:-1});
+    init('guard',{dir:p.x<e.x?-1:1,lock:.52,slam:2.35,wind:.90,blocks:0,flash:-1});
   }else return openRite(a,e,n,init);
   return true
 }
@@ -97,17 +99,24 @@ function tickSignature(a,e,dt){
     }
     return
   }
-  // The sentinel takes a stance, chooses a side once and commits. Repeated
-  // hits bring the shield bash forward but never skip its red wind-up.
+  // Track the runner while raising the shield. Once the red area appears,
+  // neither the first blow nor its return may change sides.
   arrive(a.cam+640,floorHeight(5),ease(t/m.lock));
-  if(t<m.lock)m.dir=p.x<e.x?-1:1;
-  e.face=m.dir;
+  if(!m.warned&&Math.abs(p.x-e.x)>12)m.dir=p.x<e.x?-1:1;
   if(t>=m.lock&&!m.braced){m.braced=true;sfx.play('frost')}
   if(t>=m.slam-m.wind&&!m.warned){m.warned=true;sfx.play('warn')}
-  if(t>=m.slam&&!m.struck){
+  const live=t-m.slam;
+  if(live>=0&&!m.struck){
     m.struck=true;kickCamera(a,5,.16,m.dir);sfx.play('strike')
   }
-  if(t>=m.slam+.39)endSignature(e,.78)
+  if(live>=guardTurn&&!m.turn){
+    m.turn=true;m.spent=false;sfx.play('warn')
+  }
+  e.face=m.turn?-m.dir:m.dir;
+  if(live>=guardSweep&&!m.swept){
+    m.swept=true;kickCamera(a,3,.13,-m.dir);sfx.play('dash')
+  }
+  if(live>=guardEnd)endSignature(e,.64)
 }
 // Resolve incoming attacks after movement and outgoing blows. An interrupt on
 // the last frame of a wind-up prevents the corresponding attack from landing.
@@ -132,9 +141,16 @@ function signatureContact(a,e,dashing){
     hit=Math.abs(p.x-x)<87&&Math.abs(p.y-34-y)<65;
     heavy=m.hard
   }else if(m.type==='guard'){
-    if(!m.struck||m.t>m.slam+.23)return;
-    x=p.x;y=553;
-    hit=(x-e.x)*m.dir>=0&&p.y>443;heavy=true
+    const live=m.t-m.slam;
+    if(m.turn){
+      if(!m.swept||live>guardSweep+.18)return;
+      x=p.x;y=555;
+      hit=(x-e.x)*m.dir<=0&&p.y>guardFloor
+    }else{
+      if(!m.struck||live>.23)return;
+      x=p.x;y=553;
+      hit=(x-e.x)*m.dir>=0&&p.y>443;heavy=true
+    }
   }
   if(hit){
     // A dash crosses the butterfly without consuming it. On a real contact
@@ -154,12 +170,13 @@ function shieldDamage(a,e,amount,sourceX,plunge){
   const m=e.signature;
   if(m.type==='kiln')heatStrike(m);
   if(m.type!=='guard'||!m.braced||m.struck)return amount;
-  if(plunge||(sourceX-e.x)*m.dir< -12){
-    staggerSignature(a,e,1.31,'#ffd67d');
-    return amount+5
-  }
+  // A plunge or a flank still deals its normal damage. Neither cancels the turn.
+  if(plunge||(sourceX-e.x)*m.dir< -12)return amount;
   m.flash=m.t;
-  if(++m.blocks===3)m.slam=Math.min(m.slam,m.t+m.wind);
+  if(++m.blocks===3&&!m.warned){
+    m.slam=Math.min(m.slam,m.t+m.wind);
+    m.warned=true;sfx.play('warn')
+  }
   a.burst(e.x+m.dir*86,e.y,9,['#f7db83','#fff8dd'],202);
   sfx.play('strike');
   return 0
@@ -320,58 +337,43 @@ function drawIcePass(a,e,m){
   }
   pen.restore()
 }
-function shieldFace(){
-  printPart('guardPlate',()=>{
-    const g=grad(-128,128,'#fffbd4','#ffc65b','#995531','#ffe396','#ba621c');
-    const dark='#101327',edge='#291728';
-    path('M-13 -137Q11 -102 42 -105L51 -73L45 25Q38 79 -14 139Q-55 77 -51 -4L-47 -106Z',g,edge,3);
-    path('M-12 -123Q7 -93 37 -96L42 -65L34 22Q26 75 -13 122Q-46 59 -44 -18L-41 -98Z',grad(-115,119,'#654021','#1f1a30','#111c2d','#5b3034'),edge,2);
-    path('M-13 -122L-5 -15L-13 112L12 39L16 -21L28 -87Z','#ffae394a');
-    for(const d of [-1,1]){
-      pen.save();pen.scale(1,d);
-      path('M-31 -91L-14 -66L-14 -102L4 -62L28 -79L13 -25L1 -39L-13 -22L-20 -42L-32 -28Z',g,edge,1.6);
-      path('M-19 -56L-10 -42L13 -62L-6 -53L-11 -77L-13 -52Z',dark);
-      path('M-37 -82L-38 -17L-16 -3L-33 8M27 -57L20 -32L35 -11',null,'#ffd78b',1.3);
-      for(const [x,y] of [[-39,-16],[34,-17],[28,-63],[-31,-66]])rivet(x,y,2.6);
-      pen.restore()
-    }
-    oval(-5,-1,32,35,dark,'#fce399',2.6);
-    oval(-5,-1,25,28,null,'#a55b35',1.9);
-    path('M-5 -42L5 -11L30 0L4 12L-6 42L-15 11L-41 0L-17 -11Z',g,edge,2);
-    gemInlay(-5,0,13,'#ff992d');glint(-11,-8,4,ice);
-    path('M43 -94L46 -71L40 22Q32 70 -13 130Q32 60 33 20Z','#fffade')
-  },-63,-149,126,298,1.5)
-}
 function drawAegis(a,e,m){
-  const t=m.t,d=m.dir,live=t-m.slam,side=d<0?a.cam:e.x;
-  if(m.warned&&!m.struck)warningArea(side,443,640,177,clamp(1+live/m.wind,0,1));
-  pen.save();pen.translate(e.x,473);pen.scale(d,1);
-  if(m.struck){
-    pen.save();pen.globalAlpha=clamp((.39-live)/.16,0,1);
-    riteRampart(live);pen.restore()
-  }else if(m.braced){
-    pen.save();pen.translate(-77,-1);
-    halo(0,0,58,'#71ecffdf');
-    gemInlay(0,0,18,'#29e4ff','#f9feff');
-    pen.rotate(t*1.07);
-    for(let j=0;j<4;j++){
-      pen.rotate(TAU/4);
-      path('M-12 -32L0 -41L12 -32L0 -36Z','#c4ffff','#086183',1);
-    }
-    pen.restore()
+  const d=m.dir,live=m.t-m.slam;
+  if(m.warned&&!m.struck){
+    warningArea(d<0?a.cam:e.x,443,640,177,clamp(1+live/m.wind,0,1));
+    return
   }
-  const push=m.struck?Math.sin(live*8)*63:0;
-  pen.translate(93+push-(m.warned&&!m.struck?12:0),6);
-  pen.rotate(m.struck?.21:-.07+.027*Math.sin(t*6));
-  pen.scale(clamp(.28+.72*t/m.lock,.28,1),1);
-  shieldFace();
-  if(m.warned&&!m.struck)halo(-4,0,63,'#ff2b39dd');
-  else for(let i=0;i<Math.min(3,m.blocks);i++)glint(15,-54+54*i,5,'#ffdd94');
-  const flash=1-(t-m.flash)/.21;
-  if(flash>0){
-    pen.globalAlpha=flash;
-    halo(12,0,90,'#fff3d4e3');glint(23,0,10,ice);
-    oval(8,0,56-30*flash,124-67*flash,null,ice,3.2)
+  if(!m.struck)return;
+  if(live<.36){
+    pen.save();pen.translate(e.x,473);pen.scale(d,1);
+    pen.globalAlpha*=clamp((.36-live)/.13,0,1);
+    riteRampart(live);pen.restore()
+  }
+  if(!m.turn)return;
+  const swing=live-guardSweep;
+  if(!m.swept){
+    warningArea(d>0?a.cam:e.x,guardFloor,640,620-guardFloor,
+      (live-guardTurn)/(guardSweep-guardTurn));
+    return
+  }
+  // The return is a horizontal cut, low enough to clear with one jump.
+  pen.save();pen.translate(e.x,guardFloor);pen.scale(-d,1);
+  pen.globalAlpha*=clamp((.35-swing)/.17,0,1);
+  const k=clamp(swing/.18,0,1);
+  box(0,0,640,116,grad(0,116,'#fff3a052','#e37b211f','#ffab3936','#fff7b854'));
+  pen.translate(0,k*12);
+  printPart('sentinelSweep',()=>{
+    path('M11 41C82 12 186 9 385 8L343 14Q522 8 639 33Q508 26 413 34Q576 32 631 44Q407 37 240 51L284 42Q143 47 51 73Q104 47 191 35Z',
+      grad(7,73,'#fc7a24ce','#ffcd58','#fff3bf','#ffab2bbf','#fd6e0b29'));
+    path('M30 37Q143 11 438 21Q130 25 30 37Z M120 50Q386 13 633 35Q382 25 120 50Z','#fffdec');
+    path('M45 80Q212 44 614 55Q469 58 282 69L326 63Q137 69 45 80Z','#ffbc49db');
+    path('M257 79Q461 60 567 75Q404 70 257 79Z M564 25L596 23L627 28Z',ice)
+  },4,3,641,83,1.5);
+  for(let j=0;j<7;j++){
+    const x=101+j*73+k*66;
+    glint(x,33+Math.cos(5*j+k)*14,2.2+2*Math.sin(k*Math.PI),ice);
+    pen.save();pen.translate(x,91+(j%3)*3-19*k);
+    path('M-13 3L-4 0L7 0L14 -6L9 4Z','#ffdf95');pen.restore()
   }
   pen.restore()
 }

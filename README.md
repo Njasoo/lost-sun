@@ -25,7 +25,7 @@
 | 龍窟 | [火龍](https://njasoo.github.io/lost-sun/?boss=3) | 蓄火時越挨打，火浪就越高。 |
 | 雪山 | [白狼](https://njasoo.github.io/lost-sun/?boss=4) | 在冰柱前壓低身體，鎖定高度後撲擊。 |
 | 海底城 | [守鐘人](https://njasoo.github.io/lost-sun/?boss=5) | 水位漲落，浮上水面才能換氣。 |
-| 王宮 | [金甲守衛](https://njasoo.github.io/lost-sun/?boss=6) | 正面舉盾。半血時第二位守衛入場，兩人共用餘下的生命，輪流突刺、跳劈和夾擊。也能[直接練習雙守衛](https://njasoo.github.io/lost-sun/?boss=6&phase=2)。 |
+| 王宮 | [金甲守衛](https://njasoo.github.io/lost-sun/?boss=6) | 守衛舉盾追著你轉向，紅區亮起才鎖定。正面盾擊後會回身掃槍，繞背時留意第二次預警。半血後雙衛共用生命，輪流突刺、跳劈和夾擊。也能[直接練習雙守衛](https://njasoo.github.io/lost-sun/?boss=6&phase=2)。 |
 | 神木 | [風鈴](https://njasoo.github.io/lost-sun/?boss=7) | 鈴鐺的高度與鐘聲預告下一拍。 |
 | 星空 | [星盤](https://njasoo.github.io/lost-sun/?boss=8) | 星盤把你送到鏡像位置，衝刺可以留在原側。 |
 | 天門 | [黑日](https://njasoo.github.io/lost-sun/?boss=9) | 陰影移動時能擋光，日全食時會反過來灼傷你。 |

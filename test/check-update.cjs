@@ -217,19 +217,38 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
        const guard=duel(5,r,545);run(guard,90);const b=guard.boss;
        run(guard,28,j=>[0,false,false,j===0]);
        check(b.hp===b.maxHp&&b.signature?.blocks===1,'blocked regular attack');
-       run(guard,52,j=>[j===0?1:0,false,j===0]);run(guard,28,j=>[0,false,false,j===0]);
-       check(b.hp<b.maxHp-5&&b.signature?.type==='stagger','dash behind and break '+[r,b.hp,guard.player.x-b.x,b.signature?.type]);
+       run(guard,63);
+       check(b.signature.warned&&b.face===-1,'bash direction committed');
+       run(guard,48,j=>[j===0?1:0,false,j===0]);run(guard,28,j=>[0,false,false,j===0]);
+       check(b.hp===b.maxHp-(r?2:1)&&b.signature?.type==='guard','normal flank damage '+[r,b.hp,guard.player.x-b.x,b.signature?.type]);
+       run(guard,59);
+       check(b.signature.turn&&b.face===1&&!b.signature.swept&&guard.life===guard.maxLife,'separate return cue');
+       run(guard,108);
+       check(guard.life===guard.maxLife,'return struck before cue finished');
+       run(guard,28);
+       check(b.signature.swept&&guard.life===guard.maxLife-2,'lingering behind is unsafe');
+       for(const sign of [-1,1]){
+         const dodge=duel(5,r,640+sign*95);
+         run(dodge,184);const m=dodge.boss.signature;
+         check(m?.warned&&m.dir===sign,'bash locked on wrong side');
+         run(dodge,290,j=>[j===0?-sign:0,j===206,j===0]);
+         check((dodge.player.x-dodge.boss.x)*sign<0&&dodge.life===dodge.maxLife&&!dodge.boss.signature,'dash across then jump over spear');
+         const stay=duel(5,r,640+sign*221);
+         run(stay,281);check(stay.life===stay.maxLife,'early shield damage');
+         run(stay,40);check(stay.life===stay.maxLife-3,'missed shield bash');
+         run(stay,145);check(stay.life===stay.maxLife-3,'return must strike the other side')
+       }
        const freeze=duel(5,r,545);run(freeze,100);freeze.powers.cast(freeze,1);
        check(freeze.boss.frozen>0&&!freeze.boss.signature,'interrupt guard');
      }
      const down=duel(5,1,593);run(down,94);
      const p=down.player;p.y=361;p.grounded=false;p.vy=160;
      run(down,4,j=>[0,false,false,j===0,true]);
-     check(down.boss.signature?.type==='stagger'&&p.vy<0,'plunge and bounce');
+     check(down.boss.signature?.type==='guard'&&down.boss.hp===down.boss.maxHp-2&&p.vy<0,'plunge bounces without stun');
      const flurry=duel(5,0,340);run(flurry,217,()=>[0,false,false,true]);
      const shield=flurry.boss.signature;
-     check(shield.blocks>=3&&shield.warned&&shield.slam<3.1,'three blocks accelerate bash');
-     const parry=duel(5,1,372);run(parry,332);
+     check(shield.blocks>=3&&shield.warned&&shield.slam<2.35,'three blocks accelerate bash');
+     const parry=duel(5,1,372);run(parry,245);
      parry.powers.cast(parry,2);run(parry,63);
      check(parry.life===parry.maxLife&&parry.boss.hp===parry.boss.maxHp-5,'parry bash')
    }
@@ -358,7 +377,7 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
  }
  await read('home();practice();render()');
  assert.deepEqual(await read('[arena.level,arena.rising,arena.practice]'),[2,true,true]);
- console.log('PASS both roles, echo lure, ice trap, reversal, guard, counters, practice links and saves');
+ console.log('PASS both roles, echo lure, ice trap, reversal, shield and returning spear, counters, practice links and saves');
  assert.deepEqual(errors,[]);console.log('PASS 9 roads, no outside attacks, all nine W exits, survival, touch layout and Canvas fallback');
  }finally{await b.close()}
 })().catch(e=>{console.error(e.stack.slice(0,1300));process.exitCode=1})

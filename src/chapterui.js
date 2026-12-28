@@ -29,7 +29,11 @@ function bossPortrait(level,x,y,r,t){
  pen.save();pen.beginPath();pen.arc(0,0,r,0,TAU);pen.clip();
  sceneSlice(level,-r,-r,r*2,r*2);
  box(-r,-r,r*2,r*2,grad(-r,r,'#08182a47','#05121db0','#05121de8'));
- const k=r/75*[.47,.52,.48,.46,.49,.44,.42,.45,.47][level];
+ // Keep the full silhouette inside the medallion, including tails and outer wings.
+ const k=r/75*[.443,.477,.48,.416,.397,.45,.34,.403,.446][level];
+ pen.translate(r/75*[8,0,3,9,0,4,0,0,0][level],0);
+ pen.imageSmoothingEnabled=true;
+ pen.imageSmoothingQuality='high';
  pen.scale(k,k);
  paintBossModel({variant:level,age:t,face:1,y:floorHeight(level),phase:1},t,0,0);
  pen.restore();
