@@ -89,6 +89,44 @@ const battleStrip=(()=>{
       if(j===5)path('M636 51L640 58L644 51Z M636 68L640 61L644 68Z',gold,ink,.95);
       else box(385+j*51,55,1.15,9,'#41083173')
     }
+    sweepGauge(a);
+  }
+  // Draw this on the fixed HUD after effects, shake and the world clip.
+  // The two tips meet exactly on impact. A solid band lasts for the hit.
+  function sweepGauge(a){
+    const f=a.field,m=a.boss.signature;
+    let q,live;
+    if(f?.kind===2){
+      const age=a.time-f.start;
+      if(age-f.warn>f.hold)return;
+      live=age>=f.warn;q=age/f.warn
+    }else if(m?.type==='kiln'){
+      const left=kilnLead(m);
+      if(-left>=kilnHit)return;
+      live=left<=0;q=kilnProgress(m)
+    }else if(m?.type==='peal'){
+      const high=m.score[m.index][1],left=pealLeft(m);
+      if(high||left>pealWind(high)||-left>=pealHit)return;
+      live=left<=0;q=1-left/pealWind(high)
+    }else return;
+    const w=198*clamp(q,0,1);
+    pen.save();pen.translate(640,92);
+    path('M-211 0L-201 -10H201L211 0L201 10H-201Z','#100e1d','#ff6672',1.6);
+    if(live){
+      box(-198,-5,396,10,'#ff3243');
+      box(-198,-2,396,4,'#fff6d6')
+    }else{
+      for(const side of [-1,1]){
+        pen.save();pen.scale(side,1);
+        box(0,-4,198,8,'#4c2132');
+        box(198-w,-5,w,10,'#ef2345');
+        box(198-w,-4,w,3,'#ff8b91');
+        for(let i=1;i<4;i++)box(49.5*i,-5,1,10,'#1b0e2882');
+        box(196-w,-6,4,12,'#fff2e0');
+        pen.restore()
+      }
+    }
+    diamond(0,0,6,live?'#fff8dd':'#ffb3ab');pen.restore()
   }
   function objective(a){
     if(a.level<0){

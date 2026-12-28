@@ -43,6 +43,45 @@ function rune(i,c){
     oval(0,0,8,8,c,ice,1.5);glint(0,0,2.2,ice)
   }
 }
+// Keep the action legible at the smallest map reward size.
+function meleeEmblem(i,rim){
+  if(i===0){
+    // Spinning cut, two opposing blades around the pivot.
+    for(let j=0;j<2;j++){
+      pen.rotate(Math.PI);
+      path('M-15 4C-17 -8 -7 -16 4 -14L1 -17L13 -11L2 -5L5 -9Q-7 -12 -15 4Z',
+        grad(-16,3,ice,rim,'#ff783b'),ink,1);
+      path('M-13 -4Q-7 -15 6 -12',null,ice,1.6);
+    }
+    glint(0,0,3.5,ice)
+  }else if(i===1){
+    // A descending edge between two broken stone slabs.
+    path('M-4 -15L4 -15L3 1L0 7L-3 1Z',ice,'#143459',1);
+    path('M0 -13L3 -13L2 1L0 5Z','#55b9ff');
+    path('M-9 -5H9M0 -9V-3',null,rim,2.1);
+    path('M-16 0L-7 4L-4 10L-13 8ZM16 0L7 4L4 10L13 8Z',rim,ice,1);
+    path('M-12 11L-1 8L-3 12L4 11L1 16L2 13L-6 14L-4 11Z',ice);
+    glint(0,6,2.4,gold)
+  }else if(i===2){
+    path('M0 -14Q6 -10 13 -10Q13 7 0 16Q-13 7 -13 -10Q-6 -10 0 -14Z',
+      grad(-14,16,'#164851','#0a816e','#162c40'),rim,2);
+    path('M0 -10L9 -7Q8 4 0 11Z','#5ce2ab');
+    path('M-8 -4L0 4L8 -4',null,ice,2.4);
+    glint(0,-5,2.2,ice)
+  }else if(i===3){
+    path('M-16 -5L-9 -6L-11 -3ZM-17 2L-7 1L-9 4ZM-12 8L-4 6L-6 9Z',rim);
+    path('M-5 6L-9 3L1 -7L13 -12L8 0L-1 9Z',grad(-12,8,ice,rim,'#975dfd'),ink,1.4);
+    path('M12 -11L-5 6L0 -4Z',ice);
+    path('M-10 1L0 11M-5 6L-10 11',null,gold,2.6);
+    glint(10,-8,2,ice)
+  }else{
+    path('M-13 10C-3 11 6 3 4 -8L0 -4L5 -17L15 -7L10 -8C12 5 0 17 -13 10Z',
+      grad(-15,14,ice,rim,'#ff7722'),ink,1.2);
+    path('M-11 11Q6 10 8 -8',null,ice,1.6);
+    path('M-13 4L-11 -6L-7 -2L-5 -10L-3 -5Z',rim);
+    glint(-6,-7,2,ice)
+  }
+}
 // Emblems are shared across the guide, level rewards and HUD.
 function drawPowerIcon(i,x,y,size=44){
   pen.save();pen.translate(x,y);pen.scale(size/44,size/44);
@@ -52,15 +91,7 @@ function drawPowerIcon(i,x,y,size=44){
   oval(0,0,20,20,null,rim,1.5);
   path('M-16 -7 Q-12 -17 0 -18 M9 15 L13 12',null,'#ffffffb0',1.3);
   if(arts===bladeArts){
-    pen.save();pen.rotate((i%3-1)*.48);
-    const blade=()=>{path('M-2 7L-3 -8L0 -17L3 -8L2 7Z',grad(-17,7,ice,rim,'#31637a'),ink,1);path('M0 -14L-1 5',null,ice,1.3);path('M-6 6H6M0 7V14',null,gold,2.4)};
-    if(i===2){path('M-13 -3L0 12L13 -3 M-10 -10L0 2L10 -10',null,rim,3);glint(0,-10,2.3,ice)}
-    else{
-      if(i===0||i===3)path('M-14 6 Q-18 -11 9 -14 Q-8 -9 -14 6Z',rim,ice,1.3);
-      if(i===1||i===4){pen.save();pen.rotate(i===4?Math.PI:.63);blade();pen.restore()}
-      blade();glint(7,i%2?0:-7,1.6,ice)
-    }
-    pen.restore()
+    meleeEmblem(i,rim)
   }else if(i===4){
     for(let j=-1;j<2;j++){pen.save();pen.translate(0,j*8);path('M-14 1L3 -3L12 -2L4 2Z',rim);glint(8,-1,1.8,ice);pen.restore()}
   }

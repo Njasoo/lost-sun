@@ -171,7 +171,11 @@ function shieldDamage(a,e,amount,sourceX,plunge){
 function drawSignature(a,e){
   const m=e.signature,t=m.t;
   if(m.type==='tandem')return drawTwinSignals(a,m);
-  if(m.world)return;
+  if(m.world){
+    // The keeper's silhouette must not conceal the stinging jelly.
+    if(m.type==='tide')drawRiteJelly(a,m);
+    return
+  }
   pen.save();pen.lineCap=pen.lineJoin='round';
   if(m.type==='echo')drawEcho(e,m);
   else if(m.type==='rush')drawIcePass(a,e,m);
@@ -221,10 +225,13 @@ function drawEcho(e,m){
   for(let j=first;j<m.route.length;j++){
     const [px,py]=m.route[j];
     if(Math.hypot(px-x0,py-y0)<31)continue;
+    const d=Math.hypot(px-x0,py-y0);
+    pen.save();pen.translate(x0,y0);pen.rotate(Math.atan2(py-y0,px-x0));pen.scale(d/34,1);
+    path('M0 0Q19 -2.5 34 0Q17 2.5 0 0Z','#cc125b9f');
+    pen.restore();
     pen.save();pen.translate(px,py);pen.rotate(t*2+j*1.79);
-    pen.globalAlpha=.77;
-    path('M0 7Q-12 -5 -3 -11L0 -7L4 -10Q10 0 0 7Z','#ff5787','#ffe2b3',1.1);
-    glint(0,5,1.55,ice);pen.restore();x0=px;y0=py
+    pen.globalAlpha=.91;ritePetal();
+    pen.restore();x0=px;y0=py
   }
   if(m.awake){
     for(let j=1;j<=4;j++){
@@ -292,14 +299,7 @@ function drawIcePass(a,e,m){
     pen.save();pen.translate(e.x+100*d,y);pen.scale(d,1);
     path('M0 -16L33 0L0 16L12 0Z','#ff3952','#8f1032',1.5);pen.restore()
   }else{
-    pen.save();pen.translate(e.x,e.y);pen.scale(d,1);
-    for(let j=0;j<13;j++){
-      const z=(t*3+j*.49)%1;
-      pen.save();pen.translate(-63-z*298,55*Math.sin(j*2.71));pen.scale(.5+z,1);
-      path('M21 0L-103 -6L-65 -2L-210 2L-69 4L-97 7Z','#a4f9ffb5');
-      path('M-77 0L11 -2L-45 3Z',ice);pen.restore()
-    }
-    pen.restore()
+    riteWolfWake(e.x,e.y,d,t,u)
   }
   if(pass)return;
   pen.save();pen.translate(m.iceX,m.iceY+68);
@@ -348,14 +348,7 @@ function drawAegis(a,e,m){
   pen.save();pen.translate(e.x,473);pen.scale(d,1);
   if(m.struck){
     pen.save();pen.globalAlpha=clamp((.39-live)/.16,0,1);
-    box(0,-30,640,177,grad(-30,147,'#ffb02342','#ffc75b91','#fff6b6d9'));
-    for(let j=0;j<7;j++){
-      pen.save();pen.translate(j*95+12,146);pen.scale(.85,.95+.11*Math.sin(t*27+j));
-      path('M-15 0L34 -130L22 -62L79 -165L55 -56L88 -66L48 0Z',grad(-164,0,'#ffdd6b00','#ffbd3a','#fff7af'));
-      path('M4 0L64 -101L28 -11L65 -42L40 0Z',ice);
-      glint(43,live*-310-17*(j%3),4,ice);pen.restore()
-    }
-    impactBurst(87,145,live,105,'#ffcf6b');pen.restore()
+    riteRampart(live);pen.restore()
   }else if(m.braced){
     pen.save();pen.translate(-77,-1);
     halo(0,0,58,'#71ecffdf');

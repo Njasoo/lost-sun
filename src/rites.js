@@ -1,5 +1,13 @@
 // Six solo encounters. A turn owns its arena effects, never a global timer.
 // All predicates below are shared with the artwork and use world coordinates.
+// Let each low sweep announce itself for a full second after the previous
+// note has faded (.23 s). Upper notes retain their faster response.
+const pealWind=high=>high?.55:1;
+// Avoid a one-tick drift at beat boundaries after accumulating fixed steps.
+const pealLeft=m=>Math.round((m.score[m.index][0]-m.t)*1e6)/1e6;
+const pealHit=.16,kilnHit=.32,kilnLock=.65;
+function kilnLead(m){return (m.wave+1)*m.period-m.t}
+function kilnProgress(m){return clamp(1-kilnLead(m)/(m.period-(m.wave?.39:0)),0,1)}
 function openRite(a,e,n,init){
   const l=e.variant,h=e.phase===2,p=a.player,d=p.x<a.cam+640?1:-1;
   const begin=(type,props)=>init(type,{world:true,cool:0,...props});
@@ -12,8 +20,8 @@ function openRite(a,e,n,init){
     begin('tide',{air:max,max,dir:d,span:h?6.7:5.85});
   }else if(l===6&&n%4===0){
     // Each tuple gives an impact time and whether the upper lane rings.
-    const score=h?[[1.03,0],[1.81,0],[2.94,1],[3.71,0],[4.59,1]]:
-      n%8?[[1.07,1],[1.94,0],[3.14,0],[3.95,1]]:[[1.12,0],[2.04,1],[3.31,0],[4.19,1]];
+    const score=h?[[1.03,0],[2.30,0],[3.43,1],[4.70,0],[5.58,1]]:
+      n%8?[[1.07,1],[2.34,0],[3.61,0],[4.42,1]]:[[1.12,0],[2.04,1],[3.31,0],[4.19,1]];
     begin('peal',{score,index:0});
   }else if(l===7&&n%4===0){
     begin('mirror',{round:0,period:h?1.74:2.16,dir:d,flipped:false});
@@ -77,11 +85,11 @@ function tickRite(a,e,m,dt){
     if(t>m.count*m.beat+m.grow+.42)endSignature(e,.36)
   }else if(m.type==='kiln'){
     follow(640+(m.hard?126:273)*Math.sin(t*1.57),m.hard?391:413+61*Math.sin(2*t));
-    const age=t-m.period*(m.wave+1);
-    if(!m.sealed&&age<-.65&&m.heat>0&&t-m.hotAt>.54){
+    const age=-kilnLead(m);
+    if(!m.sealed&&age<-kilnLock&&m.heat>0&&t-m.hotAt>.54){
       m.heat--;m.hotAt=t-.34
     }
-    if(age>=-.65&&!m.sealed){m.sealed=true;sfx.play('warn')}
+    if(age>=-kilnLock&&!m.sealed){m.sealed=true;sfx.play('warn')}
     if(age>=0&&!m.fired){
       m.fired=true;sfx.play('breath');kickCamera(a,6,.23)
     }
@@ -102,13 +110,13 @@ function tickRite(a,e,m,dt){
     if(t>m.span)endSignature(e,.27)
   }else if(m.type==='peal'){
     follow(640+302*Math.cos(t*1.44),378+98*Math.sin(t*2.24));
-    const [at,high]=m.score[m.index];
-    if(t>=at-.55&&!m.cued){m.cued=true;sfx.play(high?'frost':'warn')}
-    if(t>=at&&!m.rung){
+    const high=m.score[m.index][1],left=pealLeft(m);
+    if(left<=pealWind(high)&&!m.cued){m.cued=true;sfx.play(high?'frost':'warn')}
+    if(left<=0&&!m.rung){
       m.rung=true;sfx.play(high?'starfall':'strike');
       kickCamera(a,high?2.4:4.1,.12)
     }
-    if(t>at+.23){
+    if(left<-.23){
       m.rung=m.cued=false;
       if(++m.index>=m.score.length)endSignature(e,.34)
     }
@@ -148,14 +156,14 @@ function riteContact(a,e,m,dashing){
     case 'grove':
       hit=y>506&&m.buds.some(b=>b.up&&Math.abs(x-b.x)<82);break;
     case 'kiln':
-      hit=m.fired&&t-m.period*(m.wave+1)<.32&&y>620-heatHeight(m);heavy=true;break;
+      hit=m.fired&&-kilnLead(m)<kilnHit&&y>620-heatHeight(m);heavy=true;break;
     case 'tide':
       if(m.air<=0){m.air=m.max;hit=true;dashing=false}
       else hit=t>.95&&t<m.span-.5&&Math.hypot(x-jellyX(a,m),y-34-seaLevel(m))<51;
       break;
     case 'peal':{
-      const [at,high]=m.score[m.index];
-      hit=t>=at&&t<at+.16&&(high?y-34<498:y>492);
+      const high=m.score[m.index][1],left=pealLeft(m);
+      hit=left<=0&&left>-pealHit&&(high?y-34<498:y>492);
       heavy=m.index===m.score.length-1;break
     }
     case 'mirror':{

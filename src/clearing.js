@@ -2,7 +2,8 @@
 // next duel cannot silently replenish cooldowns or consume buffs.
 function beginFinish(a){
   const e=a.slain;
-  a.ending={t:0,span:a.chain?1.14:1.58,e};
+  a.ending={t:0,span:a.chain?1.14:1.58,e,poses:[e],...a.fall};
+  a.fall=null;
   a.fx=[];a.rings=[];a.contacts=[];a.groundStrikes=[];a.ghosts=[];
   a.friendly=[];a.motifs=[];a.kick=null;
   a.powers.stars.length=0;
@@ -62,22 +63,24 @@ function gateLabel(a){
   txt(touch?'點此結算':'結算',touch?1100:1122,398,20,parchment);
 }
 function drawFinish(a){
-  const {e,t,span}=a.ending,u=t/span,c=chapters[e.variant].color,giant=e.phaseAt!=null;
+  const {e,t,span,poses,field}=a.ending,u=t/span,c=chapters[e.variant].color,giant=e.phaseAt!=null;
   const death=clamp((u-.17)/.42,0,1),burst=clamp((u-.2)/.8,0,1);
   const side=e.x>=a.player.x?1:-1;
   pen.save();
   pen.save();pen.globalAlpha=.46*Math.sin(Math.PI*Math.min(1,u*1.24));
   box(a.cam,0,1280,645,'#030c1f');pen.restore();
-  if(death<1){
-    pen.save();pen.globalAlpha=1-death;
+  if(death<1)for(const actor of poses){
+    pen.save();pen.globalAlpha*=1-death;
+    const blink=clamp(((actor.blink||0)-t)/.15,0,1);
     if(giant){
-      pen.translate(a.cam,death*83);
-      dragonBody({...a,boss:e});
+      pen.translate(a.cam,0);
+      dragonBody({...a,field,boss:{...actor,blink:blink*.15}});
     }else{
-      pen.translate(e.x+side*death*32,e.y+death**2*79);
-      pen.rotate(death*.23*side);
-      if(e.variant>=3)drawElder(e.variant,0,0,e.face,e.age,0,.75,e.phase);
-      else drawGuardian(e.variant,0,0,e.face,e.age,0,.75);
+      const dir=actor.x>=a.player.x?1:-1;
+      pen.translate(actor.x+dir*death*32,actor.y+death**2*79);
+      pen.rotate(death*.23*dir);
+      const charge=actor.windup>0?clamp(1-actor.windup/.8,0,1):0;
+      paintBossModel(actor,a.time,charge,blink);
     }
     pen.restore()
   }

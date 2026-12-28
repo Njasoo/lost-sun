@@ -4,17 +4,29 @@ function pairArt(fn){
  for(const side of [-1,1]){pen.save();pen.scale(side,1);fn(side);pen.restore()}
 }
 function ninjaTies(t,moving){
- const l=moving?76:55;
+ // The red knot on the head overlaps both ribbon roots even at full tilt.
+ // Trace both sides of each fold on the existing fabric surface.
+ const length=moving?68:47,mid=length*.51;
+ pen.save();pen.translate(-20,-59);
  for(const sign of [-1,1]){
-   const a=-57+Math.sin(t*6+sign)*5+sign*6;
-   const b=-59+Math.cos(t*5+sign)*7+sign*10;
-   pen.save();pen.translate(-12,-3);
-   path('M0 -53 Q-15 '+(a-7)+' -30 '+a+' T-'+l+' '+b+' l10 7 -1 -3 Q-38 '+(a+9)+' -27 '+(a+5)+' T0 -47Z',
-     grad(a-5,a+8,sign<0?'#b83157':'#ff7056',sign<0?'#a72651':'#ff405e',sign<0?'#4b0e32':'#9c1d41'),ink,1.4);
-   path('M0 -52 Q-15 '+(a-6)+' -30 '+(a+1)+' T-'+(l-2)+' '+(b+1),null,sign<0?'#fd738c':'#ffb688',1);
-   path('M-9 -49Q-17 '+(a+1)+' -28 '+(a+3)+'L-22 '+(a+2)+'Z','#ffa07b');
-   pen.restore()
+   const phase=t*6+sign;
+   const root=sign*1.3,bend=sign*5.8+Math.sin(phase)*3.4;
+   const tip=sign*9+Math.cos(t*5+sign)*6,curl=Math.cos(phase)*4;
+   const edge=(d,cut)=>{
+     pen.moveTo(0,root+d);
+     pen.bezierCurveTo(-10,root+d,-mid*.58,bend-curl+d,-mid,bend+d);
+     pen.bezierCurveTo(-mid*1.42,bend+curl+d,8-length,tip+d,cut-length,tip+d)
+   };
+   pen.beginPath();edge(-2.8,0);
+   pen.lineTo(7-length,tip+.3);pen.lineTo(3-length,tip+2.6);
+   pen.bezierCurveTo(10-length,tip+2.6,-mid*1.42,bend+curl+2.8,-mid,bend+2.8);
+   pen.bezierCurveTo(-mid*.58,bend-curl+2.8,-10,root+2.8,0,root+2.8);
+   pen.closePath();pen.fillStyle=sign<0?'#a72651':'#ff405e';pen.fill();
+   pen.strokeStyle=ink;pen.lineWidth=1.4;pen.stroke();
+   pen.beginPath();edge(-1.65,4);
+   pen.strokeStyle=sign<0?'#fd738c':'#ffb688';pen.lineWidth=.85;pen.stroke()
  }
+ pen.restore()
 }
 function foxTails(t,moving){
  for(const n of [2,-1,1,0]){
@@ -28,12 +40,6 @@ function foxTails(t,moving){
    path('M-45 -9 Q-44 3 -21 4 M-33 -21 Q-24 -21 -17 -13',null,'#ffce55',1.3);
    path('M-46 -7Q-41 4 -11 -3L-30 0L-26 -3Z','#fff6b3');
    path('M-52 -29Q-40 -28 -37 -18L-45 -23Z','#fff');
-   path('M-48 -18Q-48 -1 -34 3L-39 3Q-26 10 -3 -1Q-20 4 -27 1L-23 .7Q-36 1 -43 -7L-44 -5Z','#77132f96');
-   path('M-41 -23Q-32 -20 -22 -10L-31 -14Q-25 -9 -16 -8L-22 -6Q-6 -2 0 -4Q-18 -1 -31 -9L-25 -8L-36 -16L-35 -13Z','#ffbb414f');
-   incise('M-43 -6Q-37 4 -18 4M-31 -20Q-23 -17 -19 -12M-48 -19Q-46 -10 -43 -6M-11 -4L-15 -6','#ffe579',.72);
-   path('M-49 -22Q-48 -13 -40 -10L-43 -12L-40 -11L-43 -17L-38 -15L-44 -20Z','#fffdf4');
-   incise('M-54 -31L-48 -29M-45 -29L-39 -26M-36 -7L-28 -4L-30 -6L-22 -4','#ffcd66',.58);
-   fleck(-39,-5,1,'#ffe692');glint(-35,-4,.76,'#fffab9');
    },-64,-40,76,58,3);
    pen.restore()
  }
@@ -41,10 +47,13 @@ function foxTails(t,moving){
 function dressBody(id,t,moving){
  const dark='#0a1225',line='#ffda89';
  if(!id){
-   printPart('travel-coat',travelCoat,-18,-39,36,34,4);
+   path('M-22 -13 L-16 -23 L-12 -12 L-9 -17 L-4 -9 M2 -10 L6 -19 L10 -12 L13 -15 L17 -12',null,'#75efe0',1.2);
+   glint(-12,-14,1.48,'#fff5b0');glint(8,-15,1.28,'#fff5b0');
+   path('M-15 -28 Q-6 -18 9 -23',null,line,1.3);
    pen.save();pen.translate(-16,-23);pen.rotate(Math.sin(5*t)*.17+(moving?.42:0));
-   printPart('lantern',travelLamp,-14,-5,28,30,4);
-   pen.restore();
+   path('M0 -2 L1 9 M-4 7 L5 7',null,'#493242',2.4);
+   path('M-5 7 L0 4 L5 7 L4 14 L0 17 L-4 14Z',grad(5,16,'#ffffcc','#ffb837','#bc4518'),dark,1.3);
+   halo(0,10,12,'#ffb73bb8');glint(0,10,1.7,'#ffffdc');pen.restore();
  }else{
    printPart('coat'+id,()=>tailor(id),-34,-47,64,52,3);
    pen.save();pen.translate(-13,-30);pen.rotate((moving?.58:.12)+Math.sin(6*t)*.09);
@@ -53,23 +62,16 @@ function dressBody(id,t,moving){
        for(let j=0;j<3;j++){
          pen.save();pen.translate(0,j*5);
          path('M-9 -4L6 -3L8 4L-11 3Z',grad(-4,4,'#ff9050','#b52232','#5d1326'),dark,1.4);
-         path('M-9 2L7 3',null,line,.8);incise('M-8 1L6 2M-3 -3L-1 2M0 -2L2 2','#7b1823',.77);
-         incise('M-7 -3L4 -2M-2 -1L-1 1','#ffa955',.6);
-         rivet(-6,-1);rivet(3,0);pen.restore()
+         path('M-9 2L7 3',null,line,.8);rivet(-6,-1);rivet(3,0);pen.restore()
        }
      }else if(id===5){
        path('M-6 -4L5 -1L4 11L-6 13L-9 5Z',grad(-4,13,'#708db9','#2f365f','#130f2b'),dark,1.6);
        path('M-7 3L3 8M-6 7L3 11M-5 10L4 3',null,'#969eba',1.3);
        rivet(-3,0);
-       path('M-6 12L-13 23L-4 18L-2 22L1 12Z','#bae6fc',dark,1.2);
-       path('M-11 21L-5 12L-2 13Z M-4 18L-2 14L-2 21Z','#4a6288');
-       incise('M-8 4L1 9M-5 8L1 12M-4 11L3 5','#c3dbf3',.57)
+       path('M-6 12L-13 23L-4 18L-2 22L1 12Z','#bae6fc',dark,1.2)
      }else{
        path('M-4 -4L8 -2L7 14L-9 18L-12 4Z',grad(-4,18,'#ffffe1','#fed5a0','#ff8642'),dark,1.7);
        path('M-11 9L-5 14L5 9L6 13L-8 17Z M-2 2L1 8L-5 9Z','#c71c29')
-       incise('M-10 8L-6 12L6 7M-7 16L5 12M-8 1L-6 5L-7 8','#c63f26',.7);
-       incise('M-8 11L-6 14L6 9M-7 15L4 12M-2 4L-3 8L0 7Z','#ffde72',.88);
-       glint(-2,5,1,'#fff');
      }
    },-16,-8,28,34,3);
    pen.restore();
@@ -84,8 +86,6 @@ function tailor(id){
    P('M-10 -31L12 -17M10 -32L-6 -16',null,'#354379',1);
    P('M-18 -24L17 -22L16 -16L-15 -17Z','#b6154b');
    P('M-13 -22L16 -20M-18 -12L-15 -16',null,'#ff7187',1);
-   incise('M-11 -18L-8 -19L-6 -18L-2 -19M6 -19L8 -18L12 -20L15 -18M-12 -7L-3 -15L14 -11','#969bdf',.68);
-   incise('M-21 -11L-18 -13M0 -13L4 -12L1 -11','#647ab4',.78);
    gemInlay(1,-20,3.4,'#d0bdff','#bbcbfe');
    P('M-19 -40L18 -38L14 -29L-2 -25L-19 -31Z',grad(-40,-25,'#ff8d74','#df1747','#630e36'));
    P('M-17 -33L-4 -28L11 -32',null,'#ff636d',1)
@@ -98,7 +98,6 @@ function tailor(id){
      for(let x of [-10,-5,7,13])rivet(x,2,1.3);
      pen.restore()
    }
-   incise('M-15 -7L-4 -9L4 -6L15 -9M-1 -16L-3 -11L3 -9L8 -12L6 -16','#f4a23c',.73);
    P('M-17 -22L17 -23L16 -18H-16Z','#1d1b32');
    oval(3,-21,5,5,'#4e1921',gold,1.2);gemInlay(3,-21,2.8,'#f75536')
  }else{
@@ -106,8 +105,6 @@ function tailor(id){
    P('M-13 -34L11 -17M12 -34L-2 -18',null,'#a32030',3.3);
    P('M-15 -23L17 -23L15 -15H-16Z','#941934');
    P('M-16 -20H15M-8 -11L6 -7L14 -11',null,gold,1);
-   incise('M-3 -14L6 -10L15 -13M-1 -24L4 -22L11 -25M9 -19L13 -17L15 -20','#ffdda2',.86);
-   path('M2 -14L6 -12L7 -14L10 -10L6 -8Z','#ad172d');
    gemInlay(3,-19,4,'#ff7736');
    P('M-16 -34Q0 -20 15 -34',null,'#cd4026',1.5);
    for(let j=0;j<6;j++)rivet(-10+j*4,-30+2.4*Math.sin(j*.65),1.5)
@@ -120,10 +117,13 @@ const headpiece=(()=>{
      grad(-40,5,'#7185b1','#27315b','#12122d'),night,2);
    path('M-22 -5 Q-38 -10 -29 -22 L-21 -26 L-14 -13Z','#282049',night,1.7);
    path('M-18 -16 Q-9 -22 23 -20 L22 -6 L9 -4 L-12 -6Z',night);
-   path('M-24 -27 Q-7 -35 23 -26 L25 -18 L-25 -16Z','#ba1837',night,1.6);
-   path('M-25 -23 Q-10 -29 20 -23 M-18 -30 Q-6 -39 10 -34',null,'#ffa28a',1.1);
-   path('M-8 -30 L12 -30 L18 -19 L-7 -18Z',grad(-30,-18,'#f5ffff','#778cab','#f5fbef'),night,1.4);
-   path('M-4 -21 L2 -28 L7 -24 L12 -27 L6 -21Z',night);
+   // Eye line, crest and plate share x=5. The knot wraps the back of the hood.
+   path('M-22 -26 Q-28 -31 -31 -24 L-30 -19 Q-26 -15 -21 -18Z','#b51844',night,1.6);
+   path('M-29 -24 Q-27 -26 -24 -25',null,'#ff897c',1);
+   path('M-25 -27 Q-3 -35 22 -27 L24 -17 Q2 -20 -25 -16Z','#ba1837',night,1.6);
+   path('M-24 -25 Q-6 -31 21 -25',null,'#ff8a74',1);
+   path('M-6 -30 Q5 -31 15 -29 L17 -18 Q5 -19 -7 -18Z',grad(-30,-18,'#f5ffff','#778cab','#f5fbef'),night,1.4);
+   path('M-1 -21 L4 -27 L8 -24 L11 -26 L8 -21Z',night);
    path('M-16 -6 L5 -10 L23 -5 L18 3 L6 7 L-16 2Z','#273454',night,1.4);
    path('M-13 -4 L5 -7 L19 -3 M-10 0 L5 -3 L13 0',null,'#56659a',1.3);
    path('M-25 -41Q-7 -45 8 -36L-4 -36L-8 -34L-19 -32Z',grad(-42,-32,'#bacaff','#455788'),ink,1.4);
@@ -131,7 +131,7 @@ const headpiece=(()=>{
    path('M-22 -16L-15 -16L-18 -6L-12 1L-19 -1Z','#4f5682');
    path('M-11 -11L-2 -13L0 -11M8 -12L18 -15',null,'#8094ce',1.1);
    path('M-23 -24L-17 -21L-20 -19M-16 -26L-10 -23L-15 -20',null,'#ff8872',1);
-   rivet(-4,-25,1.25);rivet(13,-23,1.25);
+   rivet(-3.5,-24,1.25);rivet(13.5,-24,1.25);
    path('M-12 -5L-2 -1L9 -3L17 0L9 3L1 2Z','#566190');
  }
  function helmet(){
@@ -183,9 +183,7 @@ const headpiece=(()=>{
    if(!current(cache.get(id))){
      cache.set(id,layer(276,216,()=>{
        pen.scale(3,3);pen.translate(46,60);pen.lineJoin=pen.lineCap='round';
-       if(id===5){band();midnightSteel()}
-       else if(id===6){helmet();risingSun()}
-       else{mask();shrineMask()}
+       if(id===5)band();else if(id===6)helmet();else mask()
      }));
    }
    paint(cache.get(id),-46,-60,92,72);

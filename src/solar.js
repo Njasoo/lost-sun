@@ -56,7 +56,7 @@ const dragonBody=(()=>{
    const live=f?elapsed-f.warn:-1;
    const charging=f?.kind===4?clamp(elapsed/f.warn,0,1):0;
    pen.save();pen.beginPath();pen.rect(0,0,1280,620);pen.clip();
-   pen.globalAlpha=show;box(0,0,1280,620,G(0,620,'#140e1bf7','#4a1d2cd1','#64252ba6','#130c1b75'));
+   pen.globalAlpha*=show;box(0,0,1280,620,G(0,620,'#140e1bf7','#4a1d2cd1','#64252ba6','#130c1b75'));
    H(640,182,720,'#ff501dba');
    for(const d of [-1,1]){
      pen.save();pen.translate(640+(cx-640)*.2,142+132*(1-appear));
@@ -149,11 +149,7 @@ function dragonField(f,live){
     for(const x of f.spots){
       impactBurst(x,620,live,159,'#ffb346');
       halo(x,601,114,'#ff722990');
-      for(const side of [-1,1]){
-        pen.save();pen.translate(x,616);pen.scale(side,1);
-        pen.rotate(.46);paintEmber(68,-32,72,126-142*live,side+1);
-        pen.restore()
-      }
+      fieldInk.dragonFoot(x,live)
     }
   }else{
     const dx=f.spots[0]-f.x,dy=620-f.y,h=Math.hypot(dx,dy);
@@ -187,6 +183,7 @@ function dragonField(f,live){
       const u=(live*2+i/16)%1;
       glint((i%2?-1:1)*(42+18*Math.sin(i*7+u*8)),u*h,1.6+3*u,'#fffcc6')
     }
+    fieldInk.throat(h,live);
     halo(0,18,82,'#ffdb8098');
     pen.restore();pen.save();
     const x=f.spots[0];
@@ -195,4 +192,3 @@ function dragonField(f,live){
   }
   pen.restore()
 }
-

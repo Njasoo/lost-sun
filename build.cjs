@@ -12,8 +12,8 @@ const read = name => fs.readFileSync(name, 'utf8');
 const modules = [
   'motion', 'sound', 'mistart', 'inkwork', 'finery', 'spell-ink', 'spells', 'attire', 'magic', 'threat-art', 'powers',
   'regalia', 'guardians', 'elders', 'dragon-ink', 'solar', 'arms', 'ground', 'battle', 'land',
-  'field', 'signatures', 'rites', 'rite-art', 'ground-art', 'world', 'ui', 'landing', 'costume', 'chapterui', 'status', 'guide', 'bag',
-  'pixi-world', 'impact', 'display', 'patrol', 'species', 'locals', 'relay', 'clearing', 'game'
+  'field-ink', 'field', 'rite-ink', 'signatures', 'rites', 'rite-art', 'ground-art', 'world', 'ui', 'landing', 'costume', 'chapterui', 'status', 'guide', 'bag',
+  'pixi-world', 'impact', 'display', 'wild-ink', 'patrol', 'species', 'locals', 'relay', 'clearing', 'game'
 ];
 const game = modules.map(name => read('src/' + name + '.js')).join('\n\n');
 const library = '/*\n' + read('vendor/PIXI-LICENSE.txt') + '\n*/\n' + read('vendor/pixi.min.js');

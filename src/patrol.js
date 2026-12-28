@@ -129,68 +129,7 @@ function advanceMotifs(a,dashing){
 }
 function drawMotifs(a){
   for(const h of a.motifs){
-    const f=h.frame;if(!f)continue;
-    const c=chapters[h.l].color;
-    pen.save();pen.translate(f.x,f.y);
-    if(h.spent)pen.globalAlpha=.32;
-    if(h.form==='reply'){
-      const k=clamp(1+h.age/h.wind,0,1);
-      if(h.age<0){warningCircle(0,0,188,k);pen.restore();continue}
-      impactBurst(0,0,h.age,162,c);
-      oval(0,0,188,188,c+'6f','#ffcb87',2.5);
-      oval(0,0,188*k,188*k,null,c,3.5);
-      pen.rotate(k*1.7);
-      for(let i=0;i<8;i++){
-        pen.rotate(TAU/8);pen.save();pen.translate(188,0);
-        path('M-16 0L5 -6L0 0L5 6Z','#ffdf91',ink,1.3);pen.restore()
-      }
-    }else if(f.r){
-      if(f.safe)pen.globalAlpha*=.34;
-      oval(0,0,f.r,f.r,null,c+'69',12);
-      oval(0,0,f.r,f.r,null,ice,2.4);
-      pen.rotate(h.age*1.85);
-      for(let i=0;i<8;i++){pen.rotate(TAU/8);glint(f.r,0,3,c)}
-    }else{
-      if(f.angle!=null)pen.rotate(f.angle);else pen.scale(h.dir,1);
-      pen.scale(f.w/35,f.h/35);
-      const fill=grad(-35,35,'#fffdee',c,'#19446c');
-      switch(f.shape){
-        case 'seed':
-          pen.rotate(h.age*8);halo(0,0,53,c+'b0');oval(0,0,29,35,fill,ink,3);gemInlay(0,0,16,c);glint(0,0,7,ice);break;
-        case 'root':
-          path('M-35 34Q-15 5 -27 -13L-10 1L5 -36L13 -3L29 -18L26 16L36 34Z',grad(-34,35,c,'#519063','#472b28'),ink,2);
-          path('M-8 24L4 -18L7 2L22 -8',null,ice,2);break;
-        case 'petal':case 'bloom':
-          pen.rotate(h.age*5);
-          for(let k=0;k<5;k++){
-            pen.rotate(TAU/5);path('M0 0Q-21 -18 -4 -34L0 -28L5 -34Q19 -14 0 0Z',grad(-34,0,'#fff5ee',c,'#cb336e'),ink,1.4)
-          }
-          glint(0,0,6,gold);break;
-        case 'fire':
-          pen.rotate(-Math.PI*.5);paintEmber(0,34,56,86,h.id%3);
-          halo(0,10,32,'#ff9a418b');glint(0,12,6,'#fffec4');break;
-        case 'fang':
-          path('M-34 -27L-9 -4L-17 -34L8 -14L31 -22L18 0L37 0L18 14L-15 28L-8 14L-36 22L-19 1Z',fill,ink,2);
-          path('M-21 5L21 -6L4 7Z','#32558a');glint(8,-4,4,ice);break;
-        case 'spout':case 'tide':
-          waveCrest(1,-19,.49);
-          path('M-26 32Q-11 18 -27 -2Q-42 -35 6 -35Q28 -36 33 -20Q2 -27 13 -5Q37 18 17 34Z',grad(-35,35,ice,c,'#1670ce'),ink,1.7);
-          path('M-32 -15Q2 1 32 -12M-18 4Q-3 14 28 4M-19 19Q0 26 21 19',null,ice,3);break;
-        case 'sword':case 'spear':
-          if(f.shape==='sword'){pen.translate(0,-20);pen.scale(1,.8);pen.rotate(Math.PI/2)}
-          path('M-36 -5H-12L-9 -26L35 0L-9 26L-12 6H-36Z',fill,ink,2);
-          path('M-19 0H28L-8 14Z','#be7619');
-          path('M-7 -22L30 -1L-4 -10Z','#fffde6');gemInlay(-9,0,7,'#ff9731');break;
-        case 'gust':case 'bell':
-          path('M-34 18Q21 10 -6 -35Q42 -7 26 18L14 9L22 23Q-12 40 -34 18Z',fill,ink,2.3);
-          path('M-18 -9Q22 -19 3 21',null,ice,3);
-          path('M-27 -9Q-10 -31 4 -18Q-11 -21 -27 -9Z M-26 24Q0 34 18 20Q2 37 -26 24Z',ice);
-          glint(4,7,4,gold);break;
-        case 'flare':case 'ray':
-          path('M-36 0L-24 -17L-11 -10L5 -34L35 0L13 18L-6 32L-16 13Z',grad(-31,32,'#ffeeb3','#ed702a','#733965'),ink,1.3);
-          path('M-34 0L0 -11L32 0L-2 10Z','#ffffcb');break;
-      }
-    }
-    pen.restore()
+    if(h.frame)wildInk.draw(h,h.frame);
+    else wildInk.charge(a,h)
   }
 }

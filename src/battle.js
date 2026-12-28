@@ -666,6 +666,13 @@ class Arena {
     }
     onContact(this,victim,amount);
     e.hp=Math.max(0,e.hp-amount);victim.blink=.15;
+    // Preserve the visible pose before cancelling the move or relocating the
+    // shared HP anchor to the twin that took the hit. No live combat objects
+    // are restored during the cinematic.
+    if(!e.hp&&e.boss&&(!this.pair||this.enemies.length===1)){
+      const actors=e.signature?.type==='tandem'?this.enemies:[e];
+      this.fall={poses:actors.map(actor=>({...actor})),field:this.field};
+    }
     if(e.signature?.type==='tandem'){
       for(const g of this.enemies)g.hp=e.hp;
       if(!e.hp){e.x=victim.x;e.y=victim.y}

@@ -53,7 +53,80 @@ async function audit(browser,small){
       }
       arena=new Arena(-1,9,role,null);
       arena.enemies=['bat','jelly','beetle','wisp'].map((kind,i)=>({kind,x:470+180*i,y:i===2?587:365,id:44+i,face:-1,age:1,hp:3,maxHp:3}));
+      checkDraw(arena);
+      const [bat,jelly,bug,wisp]=arena.enemies;
+      bug.rush=.4;
+      for(const actor of [bat,jelly,wisp])arena.patrolAttack(actor,0);
+      arena.diveStep(bat,.52+bat.dive.span*.65);
+      for(const shot of arena.shots){shot.ttl=0;arena.flight(shot,.19)}
+      checkDraw(arena);
+      arena=new Arena(6,9,role,{time:5,kills:4});
+      arena.boss.fired=2;arena.telegraph(arena.boss);
+      check(arena.shots.length>0,'wind wall');
+      checkDraw(arena);
+      for(const shot of arena.shots){shot.ttl=0;arena.flight(shot,.32)}
       checkDraw(arena)
+    }
+    function sweeps(){
+      for(const [phase,n] of [[1,0],[1,4],[2,0]]){
+        arena=new Arena(6,9,role,{time:5,kills:4});
+        const boss=arena.boss;
+        boss.phase=phase;startSignature(arena,boss,n);
+        const m=boss.signature;
+        let beats=0,cue;
+        for(let k=1;k<800&&boss.signature;k++){
+          tickSignature(arena,boss,STEP);
+          if(!m.cued||!boss.signature)continue;
+          if(!m.rung&&cue===undefined){cue=k;checkDraw(arena)}
+          if(beats===m.index&&m.rung){
+            const high=m.score[beats++][1];
+            check(k-cue===(high?66:120),'short bell cue '+[phase,n,beats,k-cue]);
+            checkDraw(arena);cue=undefined
+          }
+        }
+        check(beats===m.score.length,'incomplete score')
+      }
+      const burn=burnLine;
+      let fires=0;
+      try{
+        burnLine=(...args)=>{fires++;burn(...args)};
+        for(const [phase,n] of [[1,7],[2,3],[1,0],[2,1]]){
+          arena=new Arena(2,9,role,{time:5,kills:4});
+          const a=arena,b=a.boss;
+          b.phase=phase;b.age=4;b.fired=n;
+          if(phase===2)b.phaseAt=1;
+          a.telegraph(b);
+          const m=b.signature;
+          const seek=dt=>{
+            if(m){m.t=m.period+dt;m.heat=3;m.fired=dt>=0}
+            else a.time=a.field.start+a.field.warn+dt;
+            fires=0;checkDraw(a)
+          };
+          seek(-STEP);check(!fires,'flames during warning');
+          seek(STEP);check(fires===1,'missing active fire')
+        }
+      }finally{burnLine=burn}
+    }
+    function finishes(){
+      const paint=paintBossModel,seen=[];
+      try{
+        paintBossModel=(e,t,...args)=>{
+          seen.push([e.variant,e.id,e.x,e.y,e.face,e.age,e.wingman,t]);
+          paint(e,t,...args)
+        };
+        for(let i=0;i<9;i++){
+          arena=new Arena(i,9,role,{time:5,kills:4});
+          const a=arena,b=a.boss;
+          a.practice=true;b.age=2;
+          if(i===5)a.hurtEnemy(b,Math.ceil(b.maxHp/2));
+          seen.length=0;checkDraw(a);
+          const before=JSON.stringify(seen),target=a.enemies.at(-1);
+          check(seen.length===(i===5?2:1),'missing boss '+i);
+          a.hurtEnemy(target,b.hp);beginFinish(a);
+          seen.length=0;checkDraw(a);
+          check(JSON.stringify(seen)===before,'changed finishing pose '+i)
+        }
+      }finally{paintBossModel=paint}
     }
     function castGroup(outfit,kit){
       role=outfit>1?1:0;looks[role]=outfit;belts[role]=kit;syncRole();
@@ -90,7 +163,7 @@ async function audit(browser,small){
         const kits=outfit<2?[[4,1,0],[2,3,4]]:[[2,0,4],[1,3,2]];
         for(const kit of kits)castGroup(outfit,kit)
       }
-      drawRoster();
+      drawRoster();sweeps();finishes();
       if(usingGL)check(brush.renderer.gl.getError()===0,'WebGL error');
       snapshots.push({parts:inkParts.size,pages:brush?.pages.length||0,textures:brush?.tex.size||0});
     }
@@ -119,5 +192,5 @@ async function audit(browser,small){
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try{await audit(browser,false);await audit(browser,true)}
   finally{await browser.close()}
-  console.log('PASS all looks, skills, combos, both renderers, low-memory fallback and fixed part cache')
+  console.log('PASS all looks, skills, combos, swept attacks, finishing poses, both renderers, low-memory fallback and fixed part cache')
 })().catch(e=>{console.error(e.stack.slice(0,1250));process.exitCode=1})
