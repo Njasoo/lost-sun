@@ -108,6 +108,7 @@ function drawTitleRoles(){
    }
    pen.save();pen.translate(41,h/2);
    if(i)katana(-19,18,-.77,.71,skins[looks[i]].id);
+   else if(skins[looks[i]].id===7)frogPearl(0,18);
    else if(skins[looks[i]].id===5)shuriken(.74,1.26);
    else{halo(0,0,25,'#ffc45c69');Powers.star(19)}
    pen.restore();txt(i?'近戰':'遠程',100,h/2-1,24,c,700,'center',0,serif);
@@ -136,10 +137,10 @@ function landing(t){
    else glint(x,y,1.05+.53*Math.sin(t*2+i),'#fff4c5')
  }
  pen.restore();
- const x=910+[4,18,-12,4][skin];
+ const x=910+skins[skin].homeX;
  oval(910,522,85,8,'#06142096');
  oval(910,521,50,5,'#04111ddc');
  halo(907,427,128,'#fff7b093');
- drawHero(x,521,1,[6.5,6.4,5.95,6.32][skin],'idle',0,t%4.4>4.27,0);
+ drawHero(x,521,1,skins[skin].size,'idle',0,t%4.4>4.27,0);
  drawTitleRoles()
 }

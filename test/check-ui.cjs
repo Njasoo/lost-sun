@@ -55,9 +55,32 @@ function controls(page,touchMode=false){
  };
  return {read,key,hit,expect}
 }
+async function frogOutfits(p,{read,hit,expect}){
+ const saved='[skin,looks,readLocal("skin0",null),readLocal("skin1",null)]';
+ for(const [r,index,name,weapon] of [[0,4,'奶蛙遊俠','露珠彈'],[1,5,'奶蛙劍士','青荷刃']]){
+   await hit('role'+r);
+   const before=await read(saved);
+   await hit('wardrobe');await expect('wardrobe');
+   const label=await p.evaluate(i=>ui['s'+i].e.getAttribute('aria-label'),index);
+   assert(label.includes(name)&&label.includes(weapon),label);
+   await hit('s'+index);
+   assert.deepEqual(await read('[choice,skins.flatMap((_,i)=>ui["s"+i].e.getAttribute("aria-pressed")==="true"?[i]:[])]'),[index,[index]]);
+   assert.deepEqual(await read(saved),before);
+   await hit('cancel');await expect('home');
+   assert.deepEqual(await read(saved),before);
+   await hit('wardrobe');assert.equal(await read('choice'),before[0]);
+   await hit('s'+index);await hit('apply');await expect('home');
+   assert.deepEqual(await read('[role,skin,looks[role]]'),[r,index,index]);
+   await hit('bag');await expect('bag');await hit('bagClose')
+ }
+ assert.deepEqual(await read(saved),[5,[4,5],'7','8']);
+ await p.reload({timeout:90000});await p.waitForFunction('typeof ready!=="undefined"&&ready');
+ await expect('home');
+ assert.deepEqual(await read(saved),[5,[4,5],'7','8'])
+}
 async function desktop(browser){
  const p=await open(browser,false);
- const {read,key,hit,expect}=controls(p);
+ const actions=controls(p),{read,key,hit,expect}=actions;
  await expect('home');
  assert.deepEqual(await read('[role,progress(),touch]'),[0,0,false]);
  for(const [width,height] of [[1024,768],[1920,1080],[1536,680],[1280,720]]){
@@ -80,6 +103,8 @@ async function desktop(browser){
  assert.deepEqual(await read('[muted,sfx.muted,readLocal("mute")]'),[true,true,'1']);
  await p.reload({timeout:90000});await p.waitForFunction('typeof ready!=="undefined"&&ready');
  assert.deepEqual(await read('[role,skin,belt,equipped[role]]'),[1,2,[2,-1,-1],'step']);
+ await frogOutfits(p,actions);
+ assert.deepEqual(await read('[role,belt,equipped[role]]'),[1,[2,-1,-1],'step']);
  await hit('guide');await expect('guide');
  const opts=await read('[shakeMode,musicOn]');
  await hit('music');await hit('shake');
@@ -89,7 +114,8 @@ async function desktop(browser){
    await hit('ch'+i);await expect('map');
    assert.deepEqual(await read('[selected,ui.enterStage.e.hidden]'),[i,i!==0])
  }
- await hit('cycleRole');await hit('guide');await expect('guide');await key('Escape');await expect('map');
+ await hit('cycleRole');assert.deepEqual(await read('[role,skin]'),[0,4]);
+ await hit('guide');await expect('guide');await key('Escape');await expect('map');
  await hit('enterStage');await expect('play');
  const x=await read('arena.player.x');
  await p.keyboard.down('d');await p.keyboard.down('j');await p.keyboard.down('k');
@@ -100,7 +126,13 @@ async function desktop(browser){
  await hit('bag');await expect('bag');const t=await read('arena.time');await key('ArrowRight');
  assert.equal(await read('arena.time'),t);await key('c');await expect('play');
  await hit('pause');await expect('pause');await hit('guide');await expect('guide');await hit('guideClose');
- await expect('pause');await hit('resume');await expect('play');await key('Escape');await hit('back');await expect('map');
+ await expect('pause');
+ const paused=await read('arena.time');
+ await key('s');await expect('wardrobe');await key('d');await key('Enter');await expect('pause');
+ assert.deepEqual(await read('[arena.time,skin]'),[paused,0]);
+ await key('s');await key('a');await key('Enter');
+ assert.deepEqual(await read('[arena.time,skin]'),[paused,4]);
+ await hit('resume');await expect('play');await key('Escape');await hit('back');await expect('map');
  await hit('home');await hit('survival');await expect('play');assert.equal(await read('arena.level'),-1);
  await key('Escape');await hit('back');await hit('relay');await expect('play');assert.equal(await read('arena.chain.index'),0);
  await key('Escape');await hit('back');await key('h');await hit('practice');await expect('play');
@@ -115,13 +147,22 @@ async function desktop(browser){
 }
 async function mobile(browser){
  const p=await open(browser,true);
- const {read,hit,expect}=controls(p,true);
+ const actions=controls(p,true),{read,hit,expect}=actions;
  await expect('home');assert.equal(await read('touch'),true);
  await p.setViewportSize({width:390,height:844});await expect('home');
+ await hit('wardrobe');await expect('wardrobe');await hit('s4');await hit('cancel');
  await p.setViewportSize({width:844,height:390});await expect('home');
  await hit('role1');await hit('wardrobe');await expect('wardrobe');await hit('s3');await hit('apply');
+ await frogOutfits(p,actions);
  await hit('guide');await expect('guide');await hit('guideClose');
- await hit('journey');await expect('map');await hit('enterStage');await expect('play');
+ await hit('journey');await expect('map');await hit('cycleRole');await hit('enterStage');await expect('play');
+ const attack='pads[combatPads.findIndex(p=>p.code==="KeyJ")].getAttribute("aria-label")';
+ assert.match(await read(attack),/露珠彈/);
+ await p.getByRole('button',{name:/露珠彈/}).tap();
+ await p.waitForFunction(()=>arena.castAt>=0);
+ await hit('pause');await hit('back');await hit('cycleRole');await hit('enterStage');await expect('play');
+ assert.deepEqual(await read('[role,skin,arena.role]'),[1,5,1]);
+ assert.match(await read(attack),/斬擊|青荷刃/);
  const client=await p.context().newCDPSession(p);
  const pts=await read(()=>Object.fromEntries(combatPads.map((pad,i)=>{
    const r=pads[i].getBoundingClientRect();

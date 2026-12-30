@@ -199,9 +199,13 @@ const battleStrip=(()=>{
     const cy=681+(held?2:0),cx=x+w/2,diameter=50;
     button(x,w,held,tones[i]);
     if(held)halo(cx,cy,34,tones[i]+'7e');
-    if(i===3&&(a.role||skins[skin].id===5)){
+    if(i===3&&(a.role||skins[skin].id===5||skins[skin].id===7)){
       if(a.role)katana(cx-17,cy+15,-.8,.64,skins[skin].id);
-      else{pen.save();pen.translate(cx,cy);shuriken(0,1.1);pen.restore()}
+      else{
+        pen.save();pen.translate(cx,cy);
+        if(skins[skin].id===7)frogPearl(0,17);else shuriken(0,1.1);
+        pen.restore()
+      }
     }else gem(i,cx,cy,diameter);
     dial(i,cx,cy,diameter/2,cd,max,i===4?!p.canDouble:i===5&&p.airDashUsed);
   }

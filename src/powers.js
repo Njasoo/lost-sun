@@ -319,7 +319,7 @@ class Powers {
       this.drawWard(frost);
       pen.restore();
     }
-    if(launch)spellFan(launch,skins[skin].id===5);
+    if(launch)spellFan(launch,skins[skin].id);
     for(const s of this.stars)this.drawStar(s);
     pen.restore();
   }
@@ -334,20 +334,23 @@ class Powers {
     pen.restore()
   }
   drawStar(s){
-    const ninja=skins[skin].id===5;
-    pen.save();cometTrail(s,ninja);
+    const id=skins[skin].id,ninja=id===5,dew=id===7;
+    pen.save();cometTrail(s,id);
     pen.translate(s.x,s.y);
     if(s.echo){
       halo(0,0,48,'#ac70ffdc');oval(0,0,21,21,null,'#dfdaff',2);
       glint(0,0,6,'#f4edff');
-    }else halo(0,0,32,ninja?'#a98affce':'#ffae27dc');
-    pen.rotate(s.phase+s.age*5);
-    if(ninja)shuriken(s.age*19,.9);else Powers.star(13+1.5*Math.sin(17*s.age+s.phase));
+    }else halo(0,0,32,dew?'#36ffd1dc':ninja?'#a98affce':'#ffae27dc');
+    if(dew)frogPearl(.25*Math.sin(s.phase+s.age*5),14+1.5*Math.sin(17*s.age+s.phase));
+    else{
+      pen.rotate(s.phase+s.age*5);
+      if(ninja)shuriken(s.age*19,.9);else Powers.star(13+1.5*Math.sin(17*s.age+s.phase))
+    }
     pen.restore();
   }
   drawFrost(fx){
     if(skins[skin].id===5){ninjaFrost(fx);return}
-    const t=fx.age,k=t/fx.duration;
+    const t=fx.age,k=t/fx.duration,dew=skins[skin].id===7;
     const r=350-300*(1-Math.min(1,t/.3))**3;
     pen.save();pen.translate(fx.x,fx.y);pen.rotate(.26*k);
     pen.globalAlpha*=Math.min(1,(1-k)*1.6);
@@ -364,8 +367,11 @@ class Powers {
       pen.scale(z,z);
       printPart('ice-spire',()=>stormPoint(false),-88,-38,176,72,1.5);
       pen.restore();
-      pen.save();pen.rotate(TAU/24);pen.translate(0,-r*.97);pen.rotate(-k*2);
-      Powers.flake(13*r/350);pen.restore();
+      pen.save();pen.rotate(TAU/24);pen.translate(0,-r*.97);
+      // Keep the gold seed upright while the ice ring turns.
+      if(dew&&j%2===0)frogPearl(-.26*k-(j+1.5)*TAU/12,13*r/350);
+      else{pen.rotate(-k*2);Powers.flake(13*r/350)}
+      pen.restore();
       const rr=r*(.59+.21*Math.sin(j*9.61)+.17*k);
       glint(0,-rr,2.45,'#f4fffe');
       pen.save();pen.rotate(.19);

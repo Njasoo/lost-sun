@@ -101,20 +101,26 @@ function encounterArt(a){
     if(!boss)txt('+1',r.x,r.y-65*(1-k),24,gold,800,'center',4);
     pen.restore();
   }
-  const ninja=skins[skin].id===5,progress=(t-a.castAt)/.18;
+  const id=skins[skin].id,ninja=id===5,dew=id===7,progress=(t-a.castAt)/.18;
   if(progress>=0&&progress<1){
     pen.save();pen.translate(a.castX,a.castY);pen.rotate(a.castAngle);pen.scale(1+progress*.5,1);
     pen.globalAlpha=1-progress;
-    printPart('bow'+ninja,()=>bowCrescent(ninja),4,-46,68,92,2);
+    if(dew)printPart('dewBow',dewBow,4,-46,68,92,2);
+    else printPart('bow'+ninja,()=>bowCrescent(ninja),4,-46,68,92,2);
     pen.restore();
   }
   for(const b of a.friendly){
     pen.save();pen.translate(b.x,b.y);pen.rotate(b.angle);
     if(b.travel>b.limit-98)pen.globalAlpha*=.28+.72*(b.limit-b.travel)/98;
     if(b.charged){halo(0,0,51,'#ffbd38e6');oval(0,0,19,19,null,'#ffe98e',2.5);glint(0,0,6,ice)}
-    printPart('wake'+ninja,()=>missileWake(ninja),-72,-33,100,66,2);
-    if(ninja)shuriken(b.age*24,1.09);
-    else{pen.rotate(b.age*10);Powers.star(11)}
+    if(dew){
+      printPart('dewWake',dewWake,-72,-33,100,66,2);
+      frogPearl(.21*Math.sin(b.age*16)-b.angle,11)
+    }else{
+      printPart('wake'+ninja,()=>missileWake(ninja),-72,-33,100,66,2);
+      if(ninja)shuriken(b.age*24,1.09);
+      else{pen.rotate(b.age*10);Powers.star(11)}
+    }
     pen.restore();
   }
 }

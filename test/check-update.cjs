@@ -18,10 +18,16 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
  await read(()=>{muted=true;sfx.setMuted(true);saveLocal('mute',1);saveLocal('skin',6);saveLocal('belt0','[4,3,1,2]');saveLocal('belt1','[3,0,-1,2]');for(let i=0;i<5;i++)saveLocal('time'+i,60)});
  await p.reload();await wait();
  assert.deepEqual(await read('[looks,belts,slotKeys,skin]'),[[0,2],[[3,1,2],[0,3,2]],['U','I','O'],0]);
- await key('s');assert.deepEqual(await read('skins.map((_,i)=>!ui["s"+i].e.hidden)'),[true,true,false,false]);
- await key('a');await key('Enter');await key('x');await key('s');
- assert.deepEqual(await read('skins.map((_,i)=>!ui["s"+i].e.hidden)'),[false,false,true,true]);
- await key('d');await key('Enter');await key('c');await click('trait0');await click('art1');await key('y');
+ assert.deepEqual(await read('[wardrobes,skins.map(s=>s.id)]'),[[[0,1,4],[3,2,5]],[0,5,6,3,7,8]]);
+ const visible='skins.flatMap((_,i)=>ui["s"+i].e.hidden?[]:[i])';
+ await key('s');assert.deepEqual(await read(visible),[0,1,4]);
+ await key('a');assert.deepEqual(await read('[choice,skin]'),[4,0]);
+ await key('ArrowRight');assert.equal(await read('choice'),0);
+ await key('d');await key('Enter');await key('x');await key('s');
+ assert.deepEqual(await read(visible),[2,3,5]);
+ await key('d');assert.deepEqual(await read('[choice,skin]'),[5,2]);
+ await key('Escape');assert.deepEqual(await read('[state,looks,readLocal("skin1",null)]'),['home',[1,2],null]);
+ await key('s');await key('ArrowLeft');await key('Enter');await key('c');await click('trait0');await click('art1');await key('y');
  assert.deepEqual(await read('belt'),[0,3,2]);await key('i');
  assert.deepEqual(await read('belt'),[0,1,2]);await snap('skills');await key('c');
  await p.reload();await wait();assert.deepEqual(await read('[role,skin,equipped,belt]'),[1,3,[null,'quick'],[0,1,2]]);
@@ -49,6 +55,10 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
  await read('arena.shoot()');assert.equal(await read('arena.cool'),.4);
  await read('home();setRole(0);start(0,true);input("KeyS");input("KeyJ");keys.clear();step()');
  assert.deepEqual(await read('[arena.friendly.length,!!arena.slash,skin]'),[1,false,1]);
+ // A save with a different class's ID must never equip that class's weapon.
+ await read('home();saveLocal("skin0",8);saveLocal("skin1",7)');
+ await p.reload();await wait();
+ assert.deepEqual(await read('[role,skin,looks]'),[0,0,[0,3]]);
  console.log('PASS legacy save, clothes, controls, passive speed, impact + miss, transfer',stats);
  await read('home();localStorage.clear();saveLocal("mute",1)');await p.reload();await wait();
  for(let i=0;i<9;i++){
@@ -130,8 +140,8 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
        }
      }
      let casts=0;
-     for(let s=0;s<4;s++)for(let i=0;i<5;i++){
-       const a=duel(0,s>1?1:0,s);a.life=2;
+     for(const [r,list] of wardrobes.entries())for(const s of list)for(let i=0;i<5;i++){
+       const a=duel(0,r,s);a.life=2;
        a.powers.cast(a,i);
        if(!a.powers.cd[i])throw Error('failed cast '+s+' / '+i);
        for(let j=0;j<50;j++){
@@ -145,7 +155,7 @@ require('node:fs').mkdirSync('screenshots',{recursive:true});
    usingGL=true;
    return result
  });
- assert.deepEqual(checks,[[21,20,0],[21,20,0]]);
+ assert.deepEqual(checks,[[21,30,0],[21,30,0]]);
  const combos=await read(()=>{
    const fight=r=>{
      const a=new Arena(8,9,r,{time:1,kills:0});

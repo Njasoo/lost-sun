@@ -197,3 +197,171 @@ const headpiece=(()=>{
    }
  };
 })();
+
+// Milk frog. The pear-shaped head and belly share a single continuous
+// silhouette and pivot. Only the expression, arms and cloth move on top.
+function frogBoot(near){
+ path('M-4 0H4L4 15H-4Z',grad(6,16,'#d37c21','#ffdc56','#cb6921'),ink,1.8);
+ path('M-4 12Q-1 14 4 12C9 13 10 18 7 19Q2 20 -4 19Q-7 16 -4 12Z',
+   grad(12,20,near?'#b1ad72':'#918754','#746d38','#41361e'),ink,1.8);
+ incise('M3 15Q6 15 6 16M-2 15H0','#dfd591',.96);
+ incise('M3 19L3 17M0 19V17','#443a20',.85)
+}
+function frogBody(){
+ const body='M1 -82C11 -82 12 -74 13 -68C14 -60 17 -58 19 -51C22 -42 27 -32 26 -21C25 -10 17 -6 2 -6C-15 -6 -26 -10 -26 -23C-26 -35 -21 -44 -18 -53C-15 -61 -12 -62 -11 -71Q-10 -82 1 -82Z';
+ path(body,enamel(-24,-39,24,-43,'#e29324','#ffc937','#ffe56b','#ffe97e','#ffdc42','#e59a27'),ink,2.1);
+ engrave(body,()=>{
+   // A soft cast shadow beneath the chin and a milk-coloured belly.
+   pen.save();pen.translate(0,-61);pen.scale(1.4,.65);halo(0,0,13,'#cb611652');pen.restore();
+   pen.save();pen.translate(1.8,-28);pen.scale(1,1.13);
+   const g=pen.createRadialGradient(-3,-9,0,0,1,24);
+   g.addColorStop(0,'#fffef3');g.addColorStop(.44,'#fff7d6');
+   g.addColorStop(.76,'#ffefb2f0');g.addColorStop(1,'#ffedb000');
+   oval(0,0,25,25,g);pen.restore();
+   path('M-28 -85H29V-3H-28Z',grad(-23,-5,'#f7a62a00','#e58b2540','#ad530d9c'));
+   halo(1,-83,18,'#ffffd5aa');
+   path('M-25 -24Q-23 -40 -15 -51Q-23 -31 -22 -20Z','#fff6aa72');
+   incise('M-9 -72Q-8 -80 0 -80M-22 -35L-20 -41M22 -17Q21 -13 15 -11','#fff8c3b3',1.12)
+ });
+ path(body,null,ink,2.1)
+}
+function frogLook(mood){
+ for(const side of [-1,1]){
+   pen.save();pen.translate(side<0?-5.1:8,-73.3);
+   if(side>0)pen.scale(.93,.96);
+   halo(0,.75,5.4,'#d47a27aa');
+   if(mood){
+     if(mood===2)pen.scale(-side,1);
+     incise(mood===2?'M-2.2 -1.5L2 .1L-2 1.6':'M-2.8 .8Q0 -1.6 2.7 .8','#382b1d',1.42)
+   }else{
+     oval(0,0,3.22,3.78,grad(-4,4,'#7bb241','#c4ee79','#76b051'),'#706835',.73);
+     incise('M-2.2 -1.6Q-1 -3 1 -2.6','#faffb6',.74);
+     oval(.42,.36,1.69,2.23,grad(-2,2,'#1f302a','#0c1419','#14251c'));
+     fleck(-.15,-.78,.65,ice)
+   }
+   pen.restore()
+ }
+ if(mood===2){
+   oval(1.6,-66,2.23,1.83,'#623425','#694428',.6);oval(1.6,-65.25,1.4,.54,'#ff9d71')
+ }else{
+   incise('M-3 -66.8Q1.3 -65.1 6.3 -66.9','#7b4026',1.04);
+   incise('M-1 -65Q1 -64.4 4 -65','#fff3ad',.8)
+ }
+}
+function frogMantle(){
+ // Split lily pad. Its vein forks, rim and the glistening droplet turn as one.
+ const leaf='M7 -3Q-8 -10 -22 -4Q-36 -1 -40 12Q-35 15 -22 12L-35 19Q-29 24 -20 21Q-15 25 -6 18Q2 11 7 -3Z';
+ path(leaf,grad(-7,23,'#a9f1ac','#2dc59d','#107e78','#13405b'),ink,2.1);
+ path('M-37 8Q-30 -1 -17 -4Q-4 -7 2 -3Q-21 -3 -37 8ZM-31 19Q-22 21 -9 14L-19 20Z','#b9f6a5');
+ path('M-36 10Q-31 4 -16 2L-21 9L-29 11ZM-15 17L-13 8L-3 6L-6 14L-12 20Z','#5ce99f76');
+ incise('M-2 0Q-11 11 -34 11M-16 8L-25 4M-10 6Q-11 14 -21 19M-10 6L-15 0','#b8ffd4',1.18);
+ incise('M-37 8L-34 5M-32 4Q-25 -1 -17 -2M-16 20L-13 19','#fbffd0',1.24);
+ oval(-28,6,2.65,2.85,grad(3,9,'#145680','#56d5e4','#f2ffff'),'#12425b',.9);
+ fleck(-29,5,1.12,'#fff')
+}
+function frogSashLining(){
+ path('M6 -3Q-6 -8 -17 0Q-32 10 -41 3L-35 15L-39 18Q-27 20 -16 11Q-10 4 4 6Z',grad(-3,17,'#ffcb34','#fe7925','#b12b20'),ink,1.8);
+ path('M-38 6Q-28 12 -14 1Q-22 10 -35 12ZM-32 15L-26 14L-30 17Z','#ffe36a');
+}
+function frogSash(){
+ path('M6 -5Q-2 -9 -19 -5Q-33 -1 -47 -10Q-45 0 -40 3L-46 6Q-35 13 -19 6Q-10 2 6 4Z',grad(-10,10,'#fff093','#ffbc29','#ea6322'),ink,2);
+ path('M-43 -6Q-33 0 -22 -3L-35 2L-31 3L-18 1Q-30 7 -38 4ZM-13 -4Q-5 -7 2 -4L0 -2L-12 -1Z','#ffe983');
+ incise('M-42 6Q-32 9 -21 5M-43 -7Q-35 -3 -25 -4','#fffac1',1.05)
+}
+function frogPin(sword){
+ if(sword){
+   // Jade shoulder scales lie outside the belly.
+   path('M-9 -1L4 -1L4 6L-6 11L-12 8Z',grad(0,11,'#44d49a','#125b56','#0b3038'),ink,1.42);
+   incise('M-10 7L-6 9L2 5','#fff4ac',1.05);
+   path('M-12 3Q-9 -6 -3 -6Q4 -5 5 1L-3 6L-9 6Z',grad(-6,6,'#c6ffb9','#1eaa7a','#103e49'),ink,1.64);
+   incise('M-10 3L-5 4L3 0','#ffde7b',1.12);
+   path('M-8 -1Q-4 -6 0 -3L-3 -1Z','#c8ffc2');rivet(1,-1,1.5)
+ }else{
+   path('M1 1Q-9 7 -14 2Q-12 -3 -5 -3L2 -1Z',grad(-4,5,'#c5f689','#26b882','#146565'),ink,1.5);
+   incise('M-12 2L-4 0','#deff84',1);
+   path('M-2 2Q-13 -1 -12 -8Q-7 -7 -5 -4Q-6 -9 -2 -12Q2 -8 1 -4Q3 -6 6 -6Q5 1 -2 2Z',grad(-12,2,'#fff8e8','#ffafb6','#f35371'),ink,1.4);
+   path('M-10 -6Q-6 -5 -5 -1ZM-3 -9Q-1 -7 -3 -3ZM2 -3L4 -4L1 -1Z','#fffbea');
+   oval(-2,1,2.74,2.34,grad(-1,3,'#fff897','#ffba31','#b45b1b'),ink,1.08);
+   fleck(-2.5,.32,.95,'#fff')
+ }
+}
+function frogRestArm(){
+ // The elbow curves round the outside of the body, palm resting on the hip.
+ path('M2 -3C-7 -3 -17 4 -21 10Q-23 13 -19 18L-11 29L-6 26L-13 13Q-3 11 3 5Z',
+   grad(-2,28,'#ffed88','#ffcf38','#ef9b21','#ffc83d'),ink,1.7);
+ path('M-19 12Q-18 9 -9 5L-14 11L-16 14L-13 22Z','#fff39186');
+ path('M-14 13L-7 11Q-10 12 -12 15L-9 22Z','#bd671e9e');
+ path('M-11 26Q-10 23 -6 24L-3 28Q-1 30 -4 32Q-6 35 -10 33Q-12 31 -11 26Z',
+   enamel(-10,25,-5,34,'#b7b485','#746d38','#453a1d'),ink,1.44);
+ incise('M-10 28Q-8 27 -7 28M-10 30Q-8 29 -7 30','#ccc286',.76)
+}
+function frogOutfit(id,t,pose,stride,blink,theta,k){
+ const sword=id===8,air=pose==='up'?-.23:pose==='down'?.31:0;
+ const wind=pose==='dash'?.64:pose==='run'?.45:air;
+ pen.save();pen.translate(-13,-54);
+ pen.rotate((sword?-.51:-.43)+wind+.08*Math.sin(t*(sword?5.6:4)));
+ if(sword){
+   pen.save();pen.rotate(.14*Math.sin(t*6.7)-.08);
+   printPart('frogLining',frogSashLining,-45,-10,56,34,3);pen.restore();
+   printPart('frogSash',frogSash,-51,-14,62,28,3)
+ }else printPart('frogLeaf',frogMantle,-43,-11,54,38,3);
+ pen.restore();
+ // Auto-aim can place the target behind the player. Keep the returning
+ // stroke on the far side of the torso so it cannot cross the face.
+ const armed=sword&&pose!=='dash',behind=armed&&k>1&&Math.cos(theta)<.28;
+ if(behind)frogSwordArm(theta,k);
+ printPart('frogBody',frogBody,-30,-86,60,84,4);
+ const mood=pose==='hurt'?2:blink?1:0;
+ printPart('frogLook'+mood,()=>frogLook(mood),-12,-81,27,20,4);
+ pen.save();pen.translate(-14,-54);
+ pen.rotate(Math.max(0,wind*.35)+stride*.15+.035*Math.sin(5*t));
+ printPart('frogRest',frogRestArm,-25,-7,32,45,3);
+ pen.restore();
+ pen.save();pen.translate(-14,-54);
+ printPart('frogPin'+id,()=>frogPin(sword),-17,-15,27,30,4);
+ pen.restore();
+ if(armed&&!behind)frogSwordArm(theta,k);
+ if(sword&&pose==='dash'){
+   pen.save();pen.translate(14,-54);pen.scale(-1,1);pen.rotate(-.13);
+   printPart('frogRest',frogRestArm,-25,-7,32,45,3);
+   pen.restore()
+ }
+}
+function frogSwordArm(theta,k){
+ // The forearm follows the centre of the fist, four units behind the guard.
+ const x=k>1?29:20,y=-26;
+ // A forward thrust straightens the arm. Foreshorten the blade by the
+ // same projected reach so the tip still follows the existing slash arc.
+ if(k>1)k-=Math.max(0,Math.cos(theta))*(x-11)/68;
+ const dx=x-4*k*Math.cos(theta)-32,dy=y-4*k*Math.sin(theta)+42;
+ pen.save();pen.translate(14,-54);
+ printPart('frogShoulder',()=>{
+   path('M-1 -4Q10 -4 21 8Q25 13 19 16Q14 17 -2 5',
+     grad(-4,16,'#fff394','#ffde4b','#e5962a'),ink,1.65);
+   incise('M3 -1Q10 0 15 6','#fff4a1',1.27)
+ },-5,-8,32,28,3);pen.restore();
+ pen.save();pen.translate(32,-42);
+ pen.rotate(Math.atan2(-dx,dy));pen.scale(1,Math.hypot(dx,dy)/21);
+ printPart('frogWrist',()=>{
+   path('M-4 -1Q-3 -4 2 -3C7 -2 4 14 3 21H-3Q-5 9 -4 -1Z',enamel(-5,0,5,0,'#d28220','#ffe574','#ffca36','#dd8221'),ink,1.45);
+   path('M-5 11L4 12L3 18L-4 17Z',grad(11,18,'#67dca9','#12645e','#0a293a'),ink,1.24);
+   incise('M-4 15L3 16','#ffdf7c',1.1)
+ },-9,-8,19,34,3);pen.restore();
+ katana(x,y,theta,k,8,true)
+}
+function frogOffering(t,moving){
+ pen.save();pen.translate(14,-54);
+ pen.rotate(.065*Math.sin(4*t)-(moving?.11:0));
+ printPart('frogPalm',()=>{
+   path('M-1 -4Q5 -4 14 7Q18 13 17 19L22 20Q16 30 10 23L6 11L-2 5',
+     grad(-4,25,'#fff5a1','#ffdc44','#ee9e25','#cb7120'),ink,1.65);
+   incise('M3 -1L7 2','#fffdca',1.1);
+   path('M10 20L13 16Q16 13 22 17L25 21Q17 28 10 20Z','#746d38',ink,1.5)
+ },-6,-8,35,39,3);
+ pen.translate(20,14);frogPearl(.095*Math.sin(3*t),9);
+ printPart('frogDigits',()=>{
+   path('M-7 7Q-11 6 -9 3Q-7 1 -5 4Q-2 2 0 6Q4 4 4 7Q4 10 1 10Q-3 10 -7 7Z',grad(3,10,'#c6c28b','#80783c','#4c4016'),ink,1.42);
+   incise('M-5 4L-4 6M0 6L0 8','#463a1d',1.05)
+ },-13,-1,22,15,3);
+ pen.restore()
+}

@@ -1,18 +1,20 @@
-// Persist the seven-edition IDs so older saves still resolve to the same outfit.
+// Keep the original save IDs. Layout offsets centre the outfit including its weapon.
 const skins=[
- {id:0,name:'暮光旅人',a:'#79eaff',c:['#89deeb','#337799','#193455','#101b34','#6bd6dc','#237599','#0f3356','#124060','#2aabbe','#94ebde','#214063','#ffcf57','#df6729','#ffad35','#ffe486','#b7ffff','#30ffffb3','#6bcfdf','#bfffff']},
- {id:5,name:'夜行忍者',a:'#90f4ff',c:['#687eac','#38406e','#171537','#0e1022','#41416c','#242143','#0c1636','#241744','#486aaa','#95d8ff','#6874de','#ff3762','#8a103f','#bd1346','#ff7162','#c2ffff','#9495ffc2','#6977b3','#d0ffff']},
- {id:6,name:'赤甲武士',a:'#ffca65',c:['#eb7349','#942d38','#53142b','#201024','#ca493a','#812132','#280f29','#4e1833','#dc5434','#ffe688','#de462c','#ffc971','#cf282c','#fc8c2a','#ffe586','#ffe4b8','#ff6347bc','#f09b49','#ffdb85']},
- {id:3,name:'熾焰赤狐',a:'#ffa075',c:['#ffe7ab','#ee6744','#a5322b','#471738','#ffcf84','#d53c2d','#601d35','#892333','#f66427','#ffc280','#b53738','#ffac34','#e1322a','#ff5d2b','#ffca52','#fff5b8','#ff6c18df','#ffc07c','#ffde6c']}
+ {id:0,name:'暮光旅人',a:'#79eaff',weapon:'星芒',scene:0,preview:4,homeX:4,size:6.5,c:['#89deeb','#337799','#193455','#101b34','#6bd6dc','#237599','#0f3356','#124060','#2aabbe','#94ebde','#214063','#ffcf57','#df6729','#ffad35','#ffe486','#b7ffff','#30ffffb3','#6bcfdf','#bfffff']},
+ {id:5,name:'夜行忍者',a:'#90f4ff',weapon:'手裡劍',scene:1,preview:15,homeX:18,size:6.4,c:['#687eac','#38406e','#171537','#0e1022','#41416c','#242143','#0c1636','#241744','#486aaa','#95d8ff','#6874de','#ff3762','#8a103f','#bd1346','#ff7162','#c2ffff','#9495ffc2','#6977b3','#d0ffff']},
+ {id:6,name:'赤甲武士',a:'#ffca65',weapon:'長刀',scene:2,preview:-14,homeX:-12,size:5.95,c:['#eb7349','#942d38','#53142b','#201024','#ca493a','#812132','#280f29','#4e1833','#dc5434','#ffe688','#de462c','#ffc971','#cf282c','#fc8c2a','#ffe586','#ffe4b8','#ff6347bc','#f09b49','#ffdb85']},
+ {id:3,name:'熾焰赤狐',a:'#ffa075',weapon:'焰刃',scene:6,preview:4,homeX:4,size:6.32,c:['#ffe7ab','#ee6744','#a5322b','#471738','#ffcf84','#d53c2d','#601d35','#892333','#f66427','#ffc280','#b53738','#ffac34','#e1322a','#ff5d2b','#ffca52','#fff5b8','#ff6c18df','#ffc07c','#ffde6c']},
+ {id:7,name:'奶蛙遊俠',a:'#ffda78',weapon:'露珠彈',scene:4,preview:3,homeX:3,size:6.38},
+ {id:8,name:'奶蛙劍士',a:'#ffe288',weapon:'青荷刃',scene:0,preview:-8,homeX:-8,size:6.18}
 ];
 // Stable IDs in saves, indices in the painting code. A legacy look only
 // carries over to a class which can actually use its weapon.
-const wardrobes=[[0,1],[3,2]];
+const wardrobes=[[0,1,4],[3,2,5]];
 const looks=wardrobes.map((list,r)=>{
  const id=Number(readLocal('skin'+r,readLocal('skin',-1)));
  return list.find(i=>skins[i].id===id)??list[0];
 });
-const weaponNames=['星芒','手裡劍','長刀','焰刃'];
+const weaponNames=skins.map(s=>s.weapon);
 let skin=looks[0],choice=skin,prevState='home';
 function cycleLook(delta){
  const list=wardrobes[role];
@@ -32,7 +34,7 @@ function wardrobeDone(apply){
 }
 function addWardrobe(){
  button('wardrobe','更換造型 (S)',984,21,131,55,openWardrobe);
- wardrobes.forEach(list=>list.forEach((i,j)=>button('s'+i,skins[i].name+' · '+weaponNames[i],218+j*434,154,410,348,()=>selectSkin(i))));
+ wardrobes.forEach(list=>list.forEach((i,j)=>button('s'+i,skins[i].name+' · '+weaponNames[i],172+j*318,154,300,348,()=>selectSkin(i))));
  button('apply','套用造型',495,544,290,71,()=>wardrobeDone(true));
  button('cancel','取消更換',1060,77,48,48,()=>wardrobeDone(false))
 }
@@ -55,7 +57,7 @@ function lookArch(x,y,w,h){
  pen.lineTo(x+w,y+h-15);pen.lineTo(x+w-15,y+h);pen.lineTo(x+15,y+h);pen.closePath()
 }
 function outfitWindow(id,w,h){
- const tint=skins[id].a,level=[0,1,2,6][id];
+ const tint=skins[id].a,level=skins[id].scene;
  return uiSheet('costume'+id,w,h,0,()=>{
    lookArch(3,4,w-6,h-7);pen.clip();
    sceneSlice(level,0,0,w,h,.5);
@@ -72,7 +74,7 @@ function outfitWindow(id,w,h){
    pen.restore();
    oval(x,249,99,12,'#010917ad',tint+'97',1.2);
    oval(x,248,74,7,'#06162aa8',tint+'90',1.3);
-   rule(x-175,269,350,tint);
+   rule(22,269,w-44,tint);
    box(0,270,w,84,grad(270,354,'#04132447','#03101cee'))
  })
 }
@@ -94,16 +96,16 @@ function wardrobe(){
      const k=(n*.618+t*.096)%1;
      glint(cx+Math.sin(5.3*n+t*.3)*133,389-k*182,1.9*Math.sin(k*Math.PI),s.a)
    }
-   drawHero(cx+[4,15,-14,4][i],402,1,on?6.45:6.08,'idle',0,(age+i*.6)%4>3.85,0,1,i);
+   drawHero(cx+s.preview,402,1,on?6.35:6.01,'idle',0,(age+i*.6)%4>3.85,0,1,i);
    txt(s.name,cx,446,27,on?parchment:pearl,700,'center',0,serif);
    txt(weaponNames[i],cx,480,18,s.a,600);
    if(skin===i){
-     pane(x+22,y+55,79,29,7,'#061423e5',s.a);
-     txt('使用中',x+61,y+69,16,pearl)
+     pane(x+17,y+58,72,27,7,'#061423e5',s.a);
+     txt('使用中',x+53,y+71,15,pearl)
    }
    if(on){
-     diamond(x+w-47,y+69,16,parchment,ink,1.5);
-     glyph('check',x+w-47,y+69,ink,.91)
+     diamond(x+w-36,y+71,16,parchment,ink,1.5);
+     glyph('check',x+w-36,y+71,ink,.91)
    }
    pen.restore();
    lookArch(x+3,y+4,w-6,h-7);pen.strokeStyle=accent;pen.lineWidth=on?2.5:1.3;pen.stroke();

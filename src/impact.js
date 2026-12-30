@@ -115,15 +115,22 @@ function drawContact(a){
     const k=(a.time-fx.at)/(fx.hard?.19:.13);
     if(k<0||k>=1)continue;
     const decay=1-k,look=skins[skin].id;
-    const color=look===3?'#ff9935':look===6?'#9eeaff':look===5?'#d0a6ff':fx.hard?'#ffc775':'#a2e9ff';
+    const frog=look===7||look===8;
+    const color=frog?'#6affe1':look===3?'#ff9935':look===6?'#9eeaff':look===5?'#d0a6ff':fx.hard?'#ffc775':'#a2e9ff';
     const size=fx.hard?1.18:fx.close?.84:.64;
     pen.save();pen.translate(fx.x,fx.y);pen.rotate(fx.angle-.42);pen.scale(size,size);
     pen.globalAlpha=decay*decay;halo(0,0,60,color+'c4');
     pen.globalAlpha=decay;
+    if(frog){
+      const r=7+32*k;
+      oval(0,0,r,r,null,fx.hard?'#ffe88c':'#adfff7',2.3)
+    }
     for(let i=0;i<6;i++){
       pen.rotate(TAU/6);
       pen.save();pen.translate(5+29*k,0);pen.scale((i%3===2?1.3:.7)*decay,decay);
-      printPart('contact'+color,()=>strikePetal(color),-8,-9,56,18,2);
+      if(look===8&&i%2===0)driftingLeaf(0,0,.32*k,1.16);
+      else if(frog)printPart('dewSplash',dewSplash,-8,-9,56,18,2);
+      else printPart('contact'+color,()=>strikePetal(color),-8,-9,56,18,2);
       pen.restore();
     }
     if(look===3){

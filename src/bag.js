@@ -218,7 +218,7 @@ function bagForge(){
  const full=forge===4,need=full?0:forgeAt[forge+1]-forgeAt[forge],stock=progress()-forgeAt[forge];
  const color=forge?gold:skins[skin].a;
  const disk=uiSheet('forge',334,311,skin*10+forge,()=>{
-   sceneSlice([0,1,2,6][skin],0,0,334,311);
+   sceneSlice(skins[skin].scene,0,0,334,311);
    box(0,0,334,311,grad(0,311,'#0c2133','#08192a9c','#04132185','#071929'));
    box(0,0,334,311,hgrad(0,334,'#091d30','#07172700','#091c2c'));
    halo(167,151,151,color+'70');
@@ -242,6 +242,7 @@ function bagForge(){
  pen.restore();
  pen.translate(0,3*Math.sin(t*1.8));
  if(role)katana(-46,50,-.77,2.23,skins[skin].id);
+ else if(skins[skin].id===7)frogPearl(.09*Math.sin(t*2),47);
  else if(skins[skin].id===5)shuriken(t*.6,3.26);
  else{pen.rotate(t*.24);Powers.star(50)}
  pen.restore();

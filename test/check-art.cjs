@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+const url=pathToFileURL(process.argv[2]||path.resolve(__dirname,'../index.html')).href;
 async function audit(browser,small){
   const errors=[],page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:small});
   page.on('pageerror',e=>errors.push(e.message));
@@ -31,7 +31,7 @@ async function audit(browser,small){
     Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
     const checkDraw=a=>{
       const snapshot=()=>JSON.stringify([seed,a.time,a.life,a.shield,a.cool,a.player.x,a.player.y,a.player.vx,a.player.vy,
-        a.boss?.hp,a.shots.length,a.friendly.length,a.kills,a.enemies.map(e=>[e.x,e.y,e.hp,e.frozen]),
+        a.boss?.hp,a.shots.length,a.friendly,a.slash,a.kills,a.enemies.map(e=>[e.x,e.y,e.hp,e.frozen]),
         a.powers.cd,a.powers.effects,a.powers.stars.map(s=>[s.x,s.y,s.age,s.trail.length])]);
       const before=snapshot();
       render();
@@ -128,8 +128,35 @@ async function audit(browser,small){
         }
       }finally{paintBossModel=paint}
     }
+    function attacks(pass){
+      arena=new Arena(0,9,role,{time:0,kills:0});
+      const a=arena,p=a.player,e=a.boss;
+      // Vary the animation phase on each pass to expose time-dependent cache keys.
+      a.time=3.1+pass*.013;
+      e.frozen=30;e.x=p.x+153;e.y=551;
+      for(const [i,damage] of (role?[2,2,3]:[1]).entries()){
+        const hp=e.hp;
+        a.shoot();
+        check(a.cool===(role?(i===2?.67:.5):.3),'attack delay '+skin);
+        if(!role)check(a.friendly[0].speed===1210,'projectile speed '+skin);
+        for(let frame=0;frame<24;frame++){
+          a.step(STEP,0,false);
+          if(frame===3||frame===15)checkDraw(a)
+        }
+        check(hp-e.hp===damage,'damage '+[skin,i]);
+        for(let frame=24;frame<90&&a.cool>0;frame++)a.step(STEP,0,false);
+        check(a.cool===0,'cooldown stuck '+skin)
+      }
+      if(role){
+        p.grounded=false;p.x=e.x;p.y=435;
+        const hp=e.hp;
+        a.shoot(true);a.traceDownCut();
+        check(a.cool===.46&&hp-e.hp===2&&p.vy===-804,'plunge '+skin);
+        a.step(STEP,0,false);checkDraw(a)
+      }
+    }
     function castGroup(outfit,kit){
-      role=outfit>1?1:0;looks[role]=outfit;belts[role]=kit;syncRole();
+      belts[role]=kit;syncRole();
       arena=new Arena(0,9,role,null);
       const a=arena,p=a.player,b=a.powers;
       p.x=501;p.face=1;
@@ -159,8 +186,10 @@ async function audit(browser,small){
     for(let pass=0;pass<3;pass++){
       usingGL=!small&&pass!==1;
       seed=25;home();arena=new Arena(0,9,role,null);changeState('play');
-      for(let outfit=0;outfit<4;outfit++){
-        const kits=outfit<2?[[4,1,0],[2,3,4]]:[[2,0,4],[1,3,2]];
+      for(const [r,list] of wardrobes.entries())for(const outfit of list){
+        role=r;looks[role]=outfit;syncRole();
+        attacks(pass);
+        const kits=role?[[2,0,4],[1,3,2]]:[[4,1,0],[2,3,4]];
         for(const kit of kits)castGroup(outfit,kit)
       }
       drawRoster();sweeps();finishes();
@@ -170,7 +199,7 @@ async function audit(browser,small){
     check(snapshots[2].parts===snapshots[1].parts,'growing part cache');
     check(snapshots[2].pages===snapshots[0].pages,'growing sprite atlas');
     check(snapshots[2].pages<=18,'texture atlas overflow');
-    const edge=[];
+    const edge=[],joins=new Set(['sunwake','moonwake','dewwake']);
     for(const [key,c] of inkParts){
       if(!current(c))continue;
       const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;
@@ -178,9 +207,14 @@ async function audit(browser,small){
       for(let y=0;y<h;y++)if(d[y*w*4+3]>160||d[((y+1)*w-1)*4+3]>160)nx++;
       for(let x=0;x<w;x++)if(d[x*4+3]>160||d[((h-1)*w+x)*4+3]>160)ny++;
       // Both short ends of a beam segment intentionally meet the next tile.
-      const join=key==='sunwake'||key==='moonwake';
-      if(nx&&!join||ny)edge.push([key,nx,ny])
+      const join=joins.delete(key);
+      if(join){
+        const mid=Math.floor(h/2)*w;
+        check(d[mid*4+3]>160&&d[(mid+w-1)*4+3]>160,'disconnected trail '+key)
+      }
+      if((nx&&!join)||ny)edge.push([key,nx,ny])
     }
+    check(!joins.size,'missing trails '+[...joins]);
     return {small,snapshots,edge}
   },small);
   assert.deepEqual(report.edge,[],'clipped sprite edges');

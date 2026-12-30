@@ -106,7 +106,7 @@ function scenery(t,image=sky){
 }
 // Original masked dusk cat. Separate joints for the boots, cloak, head and sash.
 function drawHero(x,y,face,size,pose,step,blink,wave,alpha=1,outfit=skin){
- const {id,c:dye}=skins[outfit];
+ const {id,c:dye}=skins[outfit],frog=id===7||id===8;
  const t=state==='home'||state==='wardrobe'?age:arena.time;
  const run=pose==='run',dash=pose==='dash',up=pose==='up',fall=pose==='down';
  const stride=run?Math.sin(arena.walk/16):0;
@@ -117,8 +117,9 @@ function drawHero(x,y,face,size,pose,step,blink,wave,alpha=1,outfit=skin){
  const line='#040d20';
  // Shadow and glints on the cloak are kept inside the silhouette.
  const boot=(a,b,hue)=>{
-   pen.save();pen.translate(a,-20);pen.rotate(b);
-   if(id)printPart('boot'+id+(a<0),()=>anklePiece(id,a<0),-7,-3,16,26,3);
+   pen.save();pen.translate(frog?a*1.45:a,-20);pen.rotate(b);
+   if(frog)printPart('frogBoot'+(a<0),()=>frogBoot(a<0),-8,-3,21,27,3);
+   else if(id)printPart('boot'+id+(a<0),()=>anklePiece(id,a<0),-7,-3,16,26,3);
    else{
      path('M-4 0 Q-5 11 -3 18 Q-1 21 6 18 L4 15 L2 1Z',hue,line,2.7);
      path('M-3 14L3 12',null,'#4d97a8',1.3)
@@ -152,21 +153,26 @@ function drawHero(x,y,face,size,pose,step,blink,wave,alpha=1,outfit=skin){
  oval(7,-30,3.8,4,'#ffed93',line,1.2);oval(7,-30,1.6,2,'#fff');
 
  };
- if(id===3)foxTails(t,moving);
- else if(id!==6){if(pen.gpu)pen.live("fabric",-104,-95,142,119,fabric,2);else fabric()}
- dressBody(id,t,moving);
+ if(!frog){
+   if(id===3)foxTails(t,moving);
+   else if(id!==6){if(pen.gpu)pen.live("fabric",-104,-95,142,119,fabric,2);else fabric()}
+   dressBody(id,t,moving)
+ }
  if(role){
    const swing=arena?.slash,dt=swing?t-swing.at:1;
    const active=role&&dt>=0&&dt<.26&&size===3&&pose!=='dash';
    const theta=active&&swing.down?Math.PI/2-.44+Math.min(1,dt/.105)*1.05:
     active?(face<0?Math.PI-swing.angle:swing.angle)+(swing.combo===2?-1:1)*(Math.min(1,dt/.2)*2.6-1.3):-.44;
-   if(active||pose!=='dash'){
-     const length=active?(swing.down?1.57:1.9):.87;
-     katana(11,-21,theta,length,id)
-   }
+   const length=active?(swing.down?1.57:1.9):.87;
+   if(id===8)frogOutfit(id,t,pose,stride,blink,theta,length);
+   else if(active||pose!=='dash')katana(11,-21,theta,length,id)
+ }else if(id===7){
+   frogOutfit(id,t,pose,stride,blink);
+   frogOffering(t,moving)
  }else if(id===5){
    pen.save();pen.translate(18,-19+Math.sin(4*t));shuriken(.7+t*.85,.56);pen.restore();
  }
+ if(frog){pen.restore();return}
  pen.save();pen.translate(0,-37);pen.rotate(dash?.07:fall?.09:up?-.08:0);
  if(id===0){
   const hood='M-19 -19 Q-23 -27 -24 -44 Q-13 -41 -7 -33 Q0 -35 8 -33 Q15 -40 20 -44 Q22 -34 20 -23 Q25 -17 23 -8 Q20 2 5 4 Q-16 5 -21 -7 Q-23 -12 -19 -19Z';

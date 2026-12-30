@@ -112,7 +112,7 @@ function updateButtons(){
  pads.forEach((el,n)=>{
    const i=slotKeys.indexOf(combatPads[n].code.slice(3));
    if(i>=0)el.setAttribute('aria-label',slotKeys[i]+' '+(arts[belt[i]]?.name||'空位'));
-   if(i<0&&combatPads[n].code==='KeyJ')el.setAttribute('aria-label',role?'斬擊':skins[skin].id===5?'手裡劍':'星芒');
+   if(i<0&&combatPads[n].code==='KeyJ')el.setAttribute('aria-label',role?'斬擊':weaponNames[skin]);
    el.hidden=!play||!touch||i>=0&&belt[i]<0||combatPads[n].code==='Plunge'&&!role||
      arena?.exit&&!['KeyA','KeyD','KeyK','KeyL'].includes(combatPads[n].code);
  });
